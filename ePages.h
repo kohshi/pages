@@ -5,6 +5,7 @@
 
 #include <QList>
 #include <QImage>
+#include <QString>
 
 class ListLabel;
 
@@ -22,12 +23,15 @@ public:
 
 
 protected:
-    virtual void mousePressEvent(QMouseEvent *event);
+    virtual void dragEnterEvent(QDragEnterEvent *event);
+    virtual void dropEvent(QDropEvent *event);
     
 private slots:
-    void openFile();
-
+    void openFileDialog();
     void changeMainLabel();
+
+private:
+    void openFile(QString fileName);
 
 private:
     Ui::ePages *ui;

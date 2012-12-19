@@ -17,6 +17,7 @@
 #include <QVBoxLayout>
 #include <QMouseEvent>
 #include <QProgressDialog>
+#include <QUrl>
 
 #include <QDebug>
 
@@ -29,6 +30,7 @@ ePages::ePages(QWidget *parent) :
     ui->menuBar->setVisible(true);
     connect(ui->actionOpen, SIGNAL(triggered()), this, SLOT(openFile()));
 
+    setAcceptDrops(true);
 }
 
 ePages::~ePages()
@@ -36,9 +38,7 @@ ePages::~ePages()
     delete ui;
 }
 
-
-void ePages::openFile(){
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),".",tr("File (*.zip)"));
+void ePages::openFile(QString fileName){
 
     QuaZip zipFile(fileName);
     zipFile.open(QuaZip::mdUnzip);
@@ -66,6 +66,9 @@ void ePages::openFile(){
         if(fileInfo.isDir() || QString::compare(fileInfo.suffix(), "jpg", Qt::CaseInsensitive)){
             file.close();
             progressDialog.setValue(i);
+            if(progressDialog.wasCanceled()){
+                break;
+            }
             continue;
         }
 
@@ -96,17 +99,32 @@ void ePages::openFile(){
 
         file.close();
         progressDialog.setValue(i);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
     }
     zipFile.close();
 }
 
-void ePages::mousePressEvent(QMouseEvent *event){
-    //for(QList<QLabel*>::ConstIterator it = mListLabels.begin(); it != mListLabels.end(); it++){
-    for(int i = 0; i < mListLabels.size(); i++){
-        if(mListLabels[i]->geometry().contains(event->pos())){
-            qDebug() << i << " " << mListLabels[i]->geometry() << event->pos();
-            break;
-        }
+void ePages::openFileDialog(){
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),".",tr("File (*.zip)"));
+    QString suffix = QFileInfo(fileName).suffix().toLower();
+    if(suffix=="zip"){
+        openFile(fileName);
+    }
+}
+
+void ePages::dragEnterEvent(QDragEnterEvent *event){
+    event->accept();
+}
+
+void ePages::dropEvent(QDropEvent *event){
+    QUrl url = event->mimeData()->urls()[0];
+    QString fileName = url.toLocalFile();
+    QString suffix = QFileInfo(fileName).suffix().toLower();
+    if(suffix=="zip"){
+        event->acceptProposedAction();
+        openFile(fileName);
     }
 }
 
