@@ -21,7 +21,7 @@ HEADERS  += ePages.h \
 
 FORMS    += ePages.ui
 
-macx: LIBS += -L/Developer/qt/quazip/Release/ -lquazip
+macx: LIBS += -Lexternal/quazip -lquazip
 
-INCLUDEPATH += /Developer/qt/quazip
-DEPENDPATH += /Developer/qt/quazip
+INCLUDEPATH += external/quazip
+DEPENDPATH += external/quazip
