@@ -7,7 +7,10 @@
 #include <QImage>
 #include <QString>
 
-class ListLabel;
+#include "Page.h"
+
+class PageLabel;
+class AnalysisDialog;
 
 namespace Ui {
 class ePages;
@@ -28,16 +31,29 @@ protected:
     
 private slots:
     void openFileDialog();
+    void openAnalysisDialog();
+
     void changeMainLabel();
+    void updateMainLabel();
+
+    void acceptPagePreference();
+    void rejectPagePreference();
 
 private:
     void openFile(QString fileName);
 
+    QImage convertImage(const QImage *image, int high, int low);
+
 private:
     Ui::ePages *ui;
 
-    QList<ListLabel*> mListLabels;
-    QList<QImage>     mListImages;
+    QList<Page>       mPages;
+    const QImage     *mpMainImage;
+    Page             *mpMainPage;
+
+    AnalysisDialog *mpAnalysisDialog;
+
+    static const double LIST_AREA_WIDTH;
 };
 
 #endif // EPAGES_H
