@@ -1,0 +1,130 @@
+#include "AnalysisDialog.h"
+
+#include <qwt_plot_layout.h>
+#include <qwt_legend.h>
+#include <qwt_legend_item.h>
+#include <qwt_plot_grid.h>
+#include <qwt_column_symbol.h>
+#include <qwt_series_data.h>
+#include <qwt_plot.h>
+
+#include <QSlider>
+
+class Histogram: public QwtPlotHistogram
+{
+public:
+    Histogram( const QString &, const QColor & );
+
+    void setColor(const QColor &color);
+    template <class _T> void setValues(int numValues, const _T *values);
+};
+
+AnalysisDialog::AnalysisDialog(QWidget *parent) :
+    QDialog(parent)
+{
+    ui.setupUi(this);
+
+    mpPlot =      new QwtPlot(this);
+    mpPlot->setAutoReplot(true);
+    mpHistogram = new Histogram("", Qt::black);
+
+    ui.sliderHigh->setRange(0, 255);
+    ui.sliderLow->setRange(0, 255);
+    ui.sliderHigh->setSliderPosition(255);
+    ui.sliderLow->setSliderPosition(0);
+    ui.sliderHighLineEdit->setText(QString::number(ui.sliderHigh->value()));
+    ui.sliderLowLineEdit->setText(QString::number(ui.sliderLow->value()));
+
+    ui.centralLayout->insertWidget(0, mpPlot);
+
+    connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(sliderHighMoved(int)));
+    connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(sliderLowMoved(int)));
+    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
+    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
+}
+
+AnalysisDialog::~AnalysisDialog()
+{
+}
+
+void AnalysisDialog::analyze(const QImage &image){
+    int samples[256] = {};
+
+    for(int j = 0; j < image.height(); j++){
+        for(int i = 0; i < image.width(); i++){
+            QRgb rgb = image.pixel(i, j);
+            int y = qBound(0, (int)(0.299 * qRed(rgb) + 0.587 * qGreen(rgb) + 0.114 * qBlue(rgb) + 0.5), 255);
+            samples[y]++;
+        }
+    }
+    mpHistogram->setValues<int>(256, samples);
+    mpHistogram->attach(mpPlot);
+    mpPlot->replot();
+}
+
+void AnalysisDialog::sliderHighMoved(int value){
+    ui.sliderHighLineEdit->setText(QString::number(value));
+    if(ui.sliderLow->value() >= value){
+        ui.sliderLow->setSliderPosition(value);
+        ui.sliderLowLineEdit->setText(QString::number(value));
+    }
+}
+void AnalysisDialog::sliderLowMoved(int value){
+    ui.sliderLowLineEdit->setText(QString::number(value));
+    if(ui.sliderHigh->value() <= value){
+        ui.sliderHigh->setSliderPosition(value);
+        ui.sliderHighLineEdit->setText(QString::number(value));
+    }
+}
+
+int AnalysisDialog::levelLow()const{
+    return ui.sliderLow->value();
+}
+int AnalysisDialog::levelHigh()const{
+    return ui.sliderHigh->value();
+}
+
+void AnalysisDialog::sliderReleased(){
+    emit levelChanged();
+}
+
+
+
+
+Histogram::Histogram( const QString &title, const QColor &symbolColor ):
+    QwtPlotHistogram( title )
+{
+    setStyle( QwtPlotHistogram::Columns );
+
+    setColor( symbolColor );
+}
+
+void Histogram::setColor( const QColor &symbolColor )
+{
+    QColor color = symbolColor;
+    color.setAlpha( 180 );
+
+    setPen( QPen( Qt::black ) );
+    setBrush( QBrush( color ) );
+
+    QwtColumnSymbol *symbol = new QwtColumnSymbol( QwtColumnSymbol::Box );
+    symbol->setFrameStyle( QwtColumnSymbol::Raised );
+    symbol->setLineWidth( 2 );
+    symbol->setPalette( QPalette( color ) );
+    setSymbol( symbol );
+}
+
+template <class _T>
+void Histogram::setValues(int numValues, const _T *values)
+{
+    QVector<QwtIntervalSample> samples( numValues );
+    for ( int i = 0; i < numValues; i++ )
+    {
+        QwtInterval interval( double( i ), i + 1.0 );
+        interval.setBorderFlags( QwtInterval::ExcludeMaximum );
+
+        samples[i] = QwtIntervalSample( values[i], interval );
+    }
+
+    setData( new QwtIntervalSeriesData( samples ) );
+}

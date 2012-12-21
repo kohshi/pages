@@ -6,7 +6,8 @@
 #include <quazip/quazipfile.h>
 #include <quazip/quazipfileinfo.h>
 
-#include "ListLabel.h"
+#include "PageLabel.h"
+#include "AnalysisDialog.h"
 
 #include <QFileDialog>
 #include <QString>
@@ -21,6 +22,8 @@
 
 #include <QDebug>
 
+const double ePages::LIST_AREA_WIDTH = 150;
+
 ePages::ePages(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::ePages)
@@ -28,13 +31,21 @@ ePages::ePages(QWidget *parent) :
     ui->setupUi(this);
     ui->menuBar->setEnabled(true);
     ui->menuBar->setVisible(true);
-    connect(ui->actionOpen, SIGNAL(triggered()), this, SLOT(openFile()));
+
+    // File
+    connect(ui->actionOpen, SIGNAL(triggered()), this, SLOT(openFileDialog()));
+
+    // Edit
+    connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
 
     setAcceptDrops(true);
+
+    mpAnalysisDialog = 0;
 }
 
 ePages::~ePages()
 {
+    if(mpAnalysisDialog) delete mpAnalysisDialog;
     delete ui;
 }
 
@@ -72,28 +83,31 @@ void ePages::openFile(QString fileName){
             continue;
         }
 
+
+        Page page;
+        page.setFileName(fileInfo.fileName());
+
         QByteArray data = file.readAll();
-        QImage image = QImage::fromData(data);
+        QImage *image = new QImage();
+        *image = QImage::fromData(data);
+        QPixmap pixmap = QPixmap::fromImage(*image);
+        page.setImage(image);
 
-        QPixmap pixmap = QPixmap::fromImage(image);
-        if(isFirstPicture){
-            ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
-            isFirstPicture = false;
-        }
-
-        ListLabel *label = new ListLabel(this);
+        PageLabel *label = new PageLabel(this);
         label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         double aspect = (double)pixmap.width() / pixmap.height();
-        const double listAreaWidth = 150.0;
-        label->setPixmap(pixmap.scaled(QSize(listAreaWidth, (int)(listAreaWidth/aspect)), Qt::KeepAspectRatio));
-
+        label->setPixmap(pixmap.scaled(QSize(LIST_AREA_WIDTH, (int)(LIST_AREA_WIDTH/aspect)), Qt::KeepAspectRatio));
         listLayout->addWidget(label);
-        ui->ListWidget->adjustSize();
+        page.setPageLabel(label);
 
-        mListLabels.push_back(label);
-        mListImages.push_back(image);
+        mPages.push_back(page);
 
-        label->setImage(&mListImages.back());
+        if(isFirstPicture){
+            ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+            mpMainImage = image;
+            mpMainPage =  &mPages.back();
+            isFirstPicture = false;
+        }
 
         connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
 
@@ -103,6 +117,7 @@ void ePages::openFile(QString fileName){
             break;
         }
     }
+    ui->ListWidget->adjustSize();
     zipFile.close();
 }
 
@@ -111,6 +126,24 @@ void ePages::openFileDialog(){
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
         openFile(fileName);
+    }
+}
+
+void ePages::openAnalysisDialog(){
+    if(mpAnalysisDialog == 0){
+        mpAnalysisDialog = new AnalysisDialog(this);
+        connect(mpAnalysisDialog, SIGNAL(levelChanged()), this, SLOT(updateMainLabel()));
+        connect(mpAnalysisDialog, SIGNAL(accepted()), this, SLOT(acceptPagePreference()));
+        connect(mpAnalysisDialog, SIGNAL(rejected()), this, SLOT(rejectPagePreference()));
+    }
+
+    if(ui->actionAnalysis->isChecked()){
+        mpAnalysisDialog->show();
+        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
+        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
+        mpAnalysisDialog->analyze(*mpMainImage);
+    } else {
+        mpAnalysisDialog->hide();
     }
 }
 
@@ -129,7 +162,72 @@ void ePages::dropEvent(QDropEvent *event){
 }
 
 void ePages::changeMainLabel(){
-    ListLabel *label = qobject_cast<ListLabel*>(sender());
-    QPixmap pixmap = QPixmap::fromImage(*(label->image()));
+    PageLabel *label = qobject_cast<PageLabel*>(sender());
+    for(int i = 0; i < mPages.size(); i++){
+        if(mPages[i].pageLabel() == label){
+            QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
+            QPixmap pixmap = QPixmap::fromImage(image);
+            ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+            mpMainImage = mPages[i].image();
+            mpMainPage =  &mPages[i];
+
+            if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) break;
+            mpAnalysisDialog->analyze(*mpMainImage);
+            break;
+        }
+    }
+}
+
+void ePages::updateMainLabel(){
+    if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) return;
+
+    int high =   mpAnalysisDialog->levelHigh();
+    int low =    mpAnalysisDialog->levelLow();
+    QImage image = convertImage(mpMainImage, high, low);
+
+    QPixmap pixmap = QPixmap::fromImage(image);
     ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+}
+
+void ePages::acceptPagePreference(){
+    mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
+    mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
+
+    ui->actionAnalysis->setChecked(false);
+}
+
+void ePages::rejectPagePreference(){
+    QImage image = convertImage(mpMainImage, mpMainPage->levelHigh(), mpMainPage->levelLow());
+    QPixmap pixmap = QPixmap::fromImage(image);
+    ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+
+    ui->actionAnalysis->setChecked(false);
+}
+
+QImage ePages::convertImage(const QImage *srcImage, int high, int low){
+
+    QImage image(srcImage->size(), QImage::Format_RGB32);
+
+    for(int j = 0; j < image.height(); j++){
+        for(int i = 0; i < image.width(); i++){
+            QRgb rgb = srcImage->pixel(i, j);
+            double y =  0.299 * qRed(rgb) + 0.587 * qGreen(rgb) + 0.114 * qBlue(rgb);
+            double u = -0.169 * qRed(rgb) - 0.331 * qGreen(rgb) + 0.500 * qBlue(rgb);
+            double v =  0.500 * qRed(rgb) - 0.419 * qGreen(rgb) - 0.081 * qBlue(rgb);
+
+            if(y < low){
+                y = 0.0;
+            } else if (high <= y){
+                y = 255.0;
+            } else {
+                y = 255.0 * y / (double)(high - low) - 255.0 * low / (double)(high - low);
+            }
+
+            int r = qBound(0, (int)(1.000 * y             + 1.402 * v + 0.5), 255);
+            int g = qBound(0, (int)(1.000 * y - 0.344 * u - 0.714 * v      ), 255);
+            int b = qBound(0, (int)(1.000 * y + 1.772 * u                  ), 255);
+            image.setPixel(i, j, qRgb(r, g, b));
+        }
+    }
+    return image;
 }

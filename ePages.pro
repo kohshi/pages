@@ -14,14 +14,21 @@ TEMPLATE = app
 
 SOURCES += main.cpp\
         ePages.cpp \
-    ListLabel.cpp
+    AnalysisDialog.cpp \
+    PageLabel.cpp \
+    Page.cpp
 
 HEADERS  += ePages.h \
-    ListLabel.h
+    AnalysisDialog.h \
+    PageLabel.h \
+    Page.h
 
-FORMS    += ePages.ui
+FORMS    += ePages.ui \
+    AnalysisDialog.ui
 
-macx: LIBS += -Lexternal/quazip -lquazip
+macx: LIBS += -Lexternal/quazip/release/MacOS -Lexternal/qwt/release/MacOS -lquazip -lqwt
 
-INCLUDEPATH += external/quazip
-DEPENDPATH += external/quazip
+INCLUDEPATH += /Developer/qt/quazip/include
+INCLUDEPATH += /usr/local/qwt-6.0.2/include
+DEPENDPATH += external/quazip/release/MacOS
+DEPTHDPATH += external/qwt/release/MacOS
