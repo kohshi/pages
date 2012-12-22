@@ -194,6 +194,26 @@ void ePages::acceptPagePreference(){
     mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
     mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
 
+    if(mpAnalysisDialog->applyThisOtherFiles()){
+        QList<Page>::Iterator it;
+        QList<Page>::Iterator from, to;
+
+        for(it = mPages.begin(); it != mPages.end(); it++){
+            if(mpAnalysisDialog->fromFileName() == it->fileName()){
+                from = it;
+            }
+            if(mpAnalysisDialog->toFileName() == it->fileName()){
+                to = it;
+            }
+        }
+        if(from <= to){
+            for(it = from; it != to; it++){
+                it->setLevelHigh(mpAnalysisDialog->levelHigh());
+                it->setLevelLow(mpAnalysisDialog->levelLow());
+            }
+        }
+    }
+
     ui->actionAnalysis->setChecked(false);
 }
 

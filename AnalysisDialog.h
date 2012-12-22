@@ -3,6 +3,7 @@
 
 #include <QDialog>
 #include <QList>
+#include <QString>
 
 #include <qwt_plot_histogram.h>
 
@@ -29,6 +30,10 @@ public:
     void setLevelHigh(int value);
     void setLevelLow(int value);
 
+    bool    applyThisOtherFiles()const;
+    QString fromFileName()const;
+    QString toFileName()const;
+
 signals:
     void levelChanged();
     void closed();
@@ -42,14 +47,14 @@ private slots:
     void sliderReleased();
 
     void applyThisChange(int state);
+    void changeFromComboBox(int toIndex);
+    void changeToComboBox(int fromIndex);
 
 private:
     Ui::AnalysisDialogClass ui;
 
     QwtPlot   *mpPlot;
     Histogram *mpHistogram;
-
-    const QList<Page> *mpPages;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){

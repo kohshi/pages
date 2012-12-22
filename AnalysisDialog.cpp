@@ -10,6 +10,7 @@
 
 #include <QSlider>
 #include <QCloseEvent>
+#include <QFileInfo>
 
 class Histogram: public QwtPlotHistogram
 {
@@ -43,6 +44,8 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
     connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(applyThisChange(int)));
+    connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
+    connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
 }
 
 AnalysisDialog::~AnalysisDialog()
@@ -51,9 +54,12 @@ AnalysisDialog::~AnalysisDialog()
 
 void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     for(int i = 0; i < pages.size(); i++){
-        ui.fromComboBox->addItem(pages[i].fileName());
-        ui.toComboBox->addItem(pages[i].fileName());
+        QFileInfo file(pages[i].fileName());
+        ui.fromComboBox->addItem(file.fileName());
+        ui.toComboBox->addItem(file.fileName());
     }
+    ui.fromComboBox->setCurrentIndex(0);
+    ui.toComboBox->setCurrentIndex(pages.size()-1);
     ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     analyze(image);
@@ -108,6 +114,31 @@ void AnalysisDialog::applyThisChange(int state){
 void AnalysisDialog::closeEvent(QCloseEvent *event){
     emit closed();
     event->accept();
+}
+
+QString AnalysisDialog::fromFileName()const{
+    return ui.fromComboBox->currentText();
+}
+QString AnalysisDialog::toFileName()const{
+    return ui.toComboBox->currentText();
+}
+
+bool AnalysisDialog::applyThisOtherFiles()const{
+    return ui.applyThisCheckBox->isChecked();
+}
+
+void AnalysisDialog::changeFromComboBox(int toIndex){
+    int fromIndex = ui.fromComboBox->currentIndex();
+    if(fromIndex > toIndex){
+        ui.fromComboBox->setCurrentIndex(toIndex);
+    }
+}
+
+void AnalysisDialog::changeToComboBox(int fromIndex){
+    int toIndex = ui.toComboBox->currentIndex();
+    if(fromIndex > toIndex){
+        ui.toComboBox->setCurrentIndex(fromIndex);
+    }
 }
 
 

@@ -94,9 +94,9 @@
   <widget class="QComboBox" name="fromComboBox">
    <property name="geometry">
     <rect>
-     <x>240</x>
-     <y>270</y>
-     <width>111</width>
+     <x>70</x>
+     <y>290</y>
+     <width>321</width>
      <height>26</height>
     </rect>
    </property>
@@ -104,9 +104,9 @@
   <widget class="QComboBox" name="toComboBox">
    <property name="geometry">
     <rect>
-     <x>240</x>
-     <y>310</y>
-     <width>111</width>
+     <x>70</x>
+     <y>320</y>
+     <width>321</width>
      <height>26</height>
     </rect>
    </property>
@@ -114,23 +114,23 @@
   <widget class="QCheckBox" name="applyThisCheckBox">
    <property name="geometry">
     <rect>
-     <x>20</x>
+     <x>10</x>
      <y>270</y>
-     <width>111</width>
+     <width>171</width>
      <height>20</height>
     </rect>
    </property>
    <property name="text">
-    <string>Apply this ..</string>
+    <string>Apply this other files</string>
    </property>
   </widget>
   <widget class="QLabel" name="fromLabel">
    <property name="geometry">
     <rect>
-     <x>170</x>
-     <y>280</y>
+     <x>20</x>
+     <y>290</y>
      <width>62</width>
-     <height>10</height>
+     <height>26</height>
     </rect>
    </property>
    <property name="text">
@@ -140,10 +140,10 @@
   <widget class="QLabel" name="toLabel">
    <property name="geometry">
     <rect>
-     <x>170</x>
-     <y>310</y>
-     <width>62</width>
-     <height>16</height>
+     <x>20</x>
+     <y>320</y>
+     <width>41</width>
+     <height>26</height>
     </rect>
    </property>
    <property name="text">
