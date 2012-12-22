@@ -58,7 +58,7 @@ void ePages::openFile(QString fileName){
     QuaZipFile file(&zipFile);
 
     QVBoxLayout *listLayout = new QVBoxLayout();
-    ui->ListWidget->setLayout(listLayout);
+    ui->listWidget->setLayout(listLayout);
 
     QProgressDialog progressDialog(this);
     progressDialog.setRange(0, zipFile.getEntriesCount());
@@ -103,7 +103,7 @@ void ePages::openFile(QString fileName){
         mPages.push_back(page);
 
         if(isFirstPicture){
-            ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+            ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
             mpMainImage = image;
             mpMainPage =  &mPages.back();
             isFirstPicture = false;
@@ -117,7 +117,7 @@ void ePages::openFile(QString fileName){
             break;
         }
     }
-    ui->ListWidget->adjustSize();
+    ui->listWidget->adjustSize();
     zipFile.close();
 }
 
@@ -168,7 +168,7 @@ void ePages::changeMainLabel(){
         if(mPages[i].pageLabel() == label){
             QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
             QPixmap pixmap = QPixmap::fromImage(image);
-            ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+            ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
             mpMainImage = mPages[i].image();
             mpMainPage =  &mPages[i];
 
@@ -187,7 +187,7 @@ void ePages::updateMainLabel(){
     QImage image = convertImage(mpMainImage, high, low);
 
     QPixmap pixmap = QPixmap::fromImage(image);
-    ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+    ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
 }
 
 void ePages::acceptPagePreference(){
@@ -220,7 +220,7 @@ void ePages::acceptPagePreference(){
 void ePages::rejectPagePreference(){
     QImage image = convertImage(mpMainImage, mpMainPage->levelHigh(), mpMainPage->levelLow());
     QPixmap pixmap = QPixmap::fromImage(image);
-    ui->MainLabel->setPixmap(pixmap.scaled(ui->MainLabel->size(), Qt::KeepAspectRatio));
+    ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
 
     ui->actionAnalysis->setChecked(false);
 }

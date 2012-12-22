@@ -20,7 +20,7 @@
    <property name="acceptDrops">
     <bool>false</bool>
    </property>
-   <widget class="QScrollArea" name="MainScrollArea">
+   <widget class="QScrollArea" name="mainScrollArea">
     <property name="geometry">
      <rect>
       <x>200</x>
@@ -32,7 +32,7 @@
     <property name="widgetResizable">
      <bool>true</bool>
     </property>
-    <widget class="QWidget" name="MainWidget">
+    <widget class="QWidget" name="mainWidget">
      <property name="geometry">
       <rect>
        <x>0</x>
@@ -41,7 +41,7 @@
        <height>719</height>
       </rect>
      </property>
-     <widget class="QLabel" name="MainLabel">
+     <widget class="QLabel" name="mainLabel">
       <property name="geometry">
        <rect>
         <x>0</x>
@@ -65,7 +65,7 @@
      </widget>
     </widget>
    </widget>
-   <widget class="QScrollArea" name="ListScrollArea">
+   <widget class="QScrollArea" name="listScrollArea">
     <property name="geometry">
      <rect>
       <x>0</x>
@@ -83,7 +83,7 @@
     <property name="widgetResizable">
      <bool>true</bool>
     </property>
-    <widget class="QWidget" name="ListWidget">
+    <widget class="QWidget" name="listWidget">
      <property name="geometry">
       <rect>
        <x>0</x>
