@@ -42,10 +42,21 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(sliderLowMoved(int)));
     connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
     connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
+    connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(applyThisChange(int)));
 }
 
 AnalysisDialog::~AnalysisDialog()
 {
+}
+
+void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
+    for(int i = 0; i < pages.size(); i++){
+        ui.fromComboBox->addItem(pages[i].fileName());
+        ui.toComboBox->addItem(pages[i].fileName());
+    }
+    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
+    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
+    analyze(image);
 }
 
 void AnalysisDialog::analyze(const QImage &image){
@@ -87,6 +98,11 @@ int AnalysisDialog::levelHigh()const{
 
 void AnalysisDialog::sliderReleased(){
     emit levelChanged();
+}
+
+void AnalysisDialog::applyThisChange(int state){
+    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
+    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
 }
 
 void AnalysisDialog::closeEvent(QCloseEvent *event){

@@ -142,7 +142,7 @@ void ePages::openAnalysisDialog(){
         mpAnalysisDialog->show();
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-        mpAnalysisDialog->analyze(*mpMainImage);
+        mpAnalysisDialog->open(*mpMainImage, mPages);
     } else {
         mpAnalysisDialog->hide();
     }

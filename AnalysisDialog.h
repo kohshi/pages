@@ -2,8 +2,11 @@
 #define ANALYSISDIALOG_H
 
 #include <QDialog>
+#include <QList>
 
 #include <qwt_plot_histogram.h>
+
+#include "Page.h"
 
 #include "ui_AnalysisDialog.h"
 
@@ -18,6 +21,7 @@ public:
     explicit AnalysisDialog(QWidget *parent = 0);
     ~AnalysisDialog();
 
+    void open(const QImage &image, const QList<Page> &pages);
     void analyze(const QImage &image);
     int levelLow()const;
     int levelHigh()const;
@@ -37,11 +41,15 @@ private slots:
     void sliderLowMoved(int value);
     void sliderReleased();
 
+    void applyThisChange(int state);
+
 private:
     Ui::AnalysisDialogClass ui;
 
     QwtPlot   *mpPlot;
     Histogram *mpHistogram;
+
+    const QList<Page> *mpPages;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){
