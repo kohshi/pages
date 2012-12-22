@@ -1,12 +1,12 @@
-#include "ListLabel.h"
+#include "PageLabel.h"
 
 #include <QMouseEvent>
 
-ListLabel::ListLabel(QWidget *parent) :
+PageLabel::PageLabel(QWidget *parent) :
     QLabel(parent)
 {
 }
 
-void ListLabel::mousePressEvent(QMouseEvent *event){
+void PageLabel::mousePressEvent(QMouseEvent *event){
     emit clicked();
 }

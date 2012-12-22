@@ -1,16 +1,16 @@
-#ifndef LISTLABEL_H
-#define LISTLABEL_H
+#ifndef PAGELABEL_H
+#define PAGELABEL_H
 
 #include <QLabel>
 
 class QMouseEvent;
 class QImage;
 
-class ListLabel : public QLabel
+class PageLabel : public QLabel
 {
     Q_OBJECT;
 public:
-    ListLabel(QWidget *parent = 0);
+    PageLabel(QWidget *parent = 0);
 
     void setImage(const QImage *image);
     const QImage *image()const;
@@ -25,12 +25,12 @@ private:
     
 };
 
-inline void ListLabel::setImage(const QImage *image){
+inline void PageLabel::setImage(const QImage *image){
     mpImage = image;
 }
 
-inline const QImage *ListLabel::image()const{
+inline const QImage *PageLabel::image()const{
     return mpImage;
 }
 
-#endif // LISTLABEL_H
+#endif // PAGELABEL_H
