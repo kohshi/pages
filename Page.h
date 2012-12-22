@@ -2,8 +2,8 @@
 #define PAGE_H
 
 #include <QString>
+#include <QImage>
 
-class QImage;
 class PageLabel;
 
 class Page
@@ -15,7 +15,7 @@ public:
     void setLevelLow(int levelLow);
 
     void setFileName(QString fileName);
-    void setImage(const QImage *image);
+    void setImage(QImage image);
     void setPageLabel(PageLabel *pageLabel);
 
     int levelHigh()const;
@@ -32,8 +32,8 @@ private:
 
     QString mFileName;
 
-    const QImage *mpImage;
-    PageLabel    *mpPageLabel;
+    QImage       mImage;
+    PageLabel   *mpPageLabel;
 };
 
 inline void Page::setLevelHigh(int levelHigh){

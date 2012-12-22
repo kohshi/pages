@@ -48,7 +48,7 @@ private:
     Ui::ePages *ui;
 
     QList<Page>       mPages;
-    const QImage     *mpMainImage;
+    QList<PageLabel*> mPageLabels;
     Page             *mpMainPage;
 
     AnalysisDialog *mpAnalysisDialog;

@@ -7,8 +7,8 @@ Page::Page()
     mLevelLow = 0;
 }
 
-void Page::setImage(const QImage *image){
-    mpImage = image;
+void Page::setImage(QImage image){
+    mImage = image;
 }
 
 void Page::setPageLabel(PageLabel *pageLabel){
@@ -16,7 +16,7 @@ void Page::setPageLabel(PageLabel *pageLabel){
 }
 
 const QImage *Page::image()const{
-    return mpImage;
+    return &mImage;
 }
 
 const PageLabel *Page::pageLabel()const{

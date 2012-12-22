@@ -87,29 +87,26 @@ void ePages::openFile(QString fileName){
         Page page;
         page.setFileName(fileInfo.fileName());
 
-        QByteArray data = file.readAll();
-        QImage *image = new QImage();
-        *image = QImage::fromData(data);
-        QPixmap pixmap = QPixmap::fromImage(*image);
-        page.setImage(image);
+        page.setImage(QImage::fromData(file.readAll()));
+        QPixmap pixmap = QPixmap::fromImage(*page.image());
 
-        PageLabel *label = new PageLabel(this);
+        PageLabel *label = new PageLabel();
         label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         double aspect = (double)pixmap.width() / pixmap.height();
         label->setPixmap(pixmap.scaled(QSize(LIST_AREA_WIDTH, (int)(LIST_AREA_WIDTH/aspect)), Qt::KeepAspectRatio));
         listLayout->addWidget(label);
         page.setPageLabel(label);
 
+        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
+
+        mPageLabels.push_back(label);
         mPages.push_back(page);
 
         if(isFirstPicture){
             ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
-            mpMainImage = image;
             mpMainPage =  &mPages.back();
             isFirstPicture = false;
         }
-
-        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
 
         file.close();
         progressDialog.setValue(i);
@@ -142,7 +139,7 @@ void ePages::openAnalysisDialog(){
         mpAnalysisDialog->show();
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-        mpAnalysisDialog->open(*mpMainImage, mPages);
+        mpAnalysisDialog->open(*mpMainPage->image(), mPages);
     } else {
         mpAnalysisDialog->hide();
     }
@@ -169,11 +166,10 @@ void ePages::changeMainLabel(){
             QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
             QPixmap pixmap = QPixmap::fromImage(image);
             ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
-            mpMainImage = mPages[i].image();
             mpMainPage =  &mPages[i];
 
             if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) break;
-            mpAnalysisDialog->analyze(*mpMainImage);
+            mpAnalysisDialog->analyze(*mpMainPage->image());
             break;
         }
     }
@@ -184,7 +180,7 @@ void ePages::updateMainLabel(){
 
     int high =   mpAnalysisDialog->levelHigh();
     int low =    mpAnalysisDialog->levelLow();
-    QImage image = convertImage(mpMainImage, high, low);
+    QImage image = convertImage(mpMainPage->image(), high, low);
 
     QPixmap pixmap = QPixmap::fromImage(image);
     ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
@@ -218,7 +214,7 @@ void ePages::acceptPagePreference(){
 }
 
 void ePages::rejectPagePreference(){
-    QImage image = convertImage(mpMainImage, mpMainPage->levelHigh(), mpMainPage->levelLow());
+    QImage image = convertImage(mpMainPage->image(), mpMainPage->levelHigh(), mpMainPage->levelLow());
     QPixmap pixmap = QPixmap::fromImage(image);
     ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
 
