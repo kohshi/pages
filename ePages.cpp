@@ -135,6 +135,7 @@ void ePages::openAnalysisDialog(){
         connect(mpAnalysisDialog, SIGNAL(levelChanged()), this, SLOT(updateMainLabel()));
         connect(mpAnalysisDialog, SIGNAL(accepted()), this, SLOT(acceptPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(rejected()), this, SLOT(rejectPagePreference()));
+        connect(mpAnalysisDialog, SIGNAL(closed()),   this, SLOT(rejectPagePreference()));
     }
 
     if(ui->actionAnalysis->isChecked()){

@@ -27,6 +27,10 @@ public:
 
 signals:
     void levelChanged();
+    void closed();
+
+protected:
+    virtual void closeEvent(QCloseEvent *);
 
 private slots:
     void sliderHighMoved(int value);

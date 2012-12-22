@@ -9,6 +9,7 @@
 #include <qwt_plot.h>
 
 #include <QSlider>
+#include <QCloseEvent>
 
 class Histogram: public QwtPlotHistogram
 {
@@ -88,7 +89,10 @@ void AnalysisDialog::sliderReleased(){
     emit levelChanged();
 }
 
-
+void AnalysisDialog::closeEvent(QCloseEvent *event){
+    emit closed();
+    event->accept();
+}
 
 
 Histogram::Histogram( const QString &title, const QColor &symbolColor ):
