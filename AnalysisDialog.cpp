@@ -34,15 +34,17 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     ui.sliderLow->setRange(0, 255);
     ui.sliderHigh->setSliderPosition(255);
     ui.sliderLow->setSliderPosition(0);
-    ui.sliderHighLineEdit->setText(QString::number(ui.sliderHigh->value()));
-    ui.sliderLowLineEdit->setText(QString::number(ui.sliderLow->value()));
+    ui.spinBoxHigh->setValue(ui.sliderHigh->value());
+    ui.spinBoxLow->setValue(ui.sliderLow->value());
 
     ui.centralLayout->insertWidget(0, mpPlot);
 
-    connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(sliderHighMoved(int)));
-    connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(sliderLowMoved(int)));
-    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
-    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(sliderReleased()));
+    connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
+    connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
+    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevel()));
+    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevel()));
+    connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
+    connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(applyThisChange(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
@@ -80,18 +82,37 @@ void AnalysisDialog::analyze(const QImage &image){
     mpPlot->replot();
 }
 
-void AnalysisDialog::sliderHighMoved(int value){
-    ui.sliderHighLineEdit->setText(QString::number(value));
-    if(ui.sliderLow->value() >= value){
+void AnalysisDialog::changeSpinBoxHigh(int value){
+    ui.spinBoxHigh->setValue(value);
+    if(ui.spinBoxLow->value() >= value){
         ui.sliderLow->setSliderPosition(value);
-        ui.sliderLowLineEdit->setText(QString::number(value));
+        ui.spinBoxLow->setValue(value);
     }
 }
-void AnalysisDialog::sliderLowMoved(int value){
-    ui.sliderLowLineEdit->setText(QString::number(value));
-    if(ui.sliderHigh->value() <= value){
+void AnalysisDialog::changeSpinBoxLow(int value){
+    ui.spinBoxLow->setValue(value);
+    if(ui.spinBoxHigh->value() <= value){
         ui.sliderHigh->setSliderPosition(value);
-        ui.sliderHighLineEdit->setText(QString::number(value));
+        ui.spinBoxHigh->setValue(value);
+    }
+}
+
+
+void AnalysisDialog::changeSliderPositionHigh(){
+    int value = ui.spinBoxHigh->value();
+    ui.sliderHigh->setSliderPosition(value);
+    if(ui.spinBoxLow->value() >= value){
+        ui.sliderLow->setSliderPosition(value);
+        ui.spinBoxLow->setValue(value);
+    }
+}
+
+void AnalysisDialog::changeSliderPositionLow(){
+    int value = ui.spinBoxLow->value();
+    ui.sliderLow->setSliderPosition(value);
+    if(ui.spinBoxHigh->value() <= value){
+        ui.sliderHigh->setSliderPosition(value);
+        ui.spinBoxHigh->setValue(value);
     }
 }
 
@@ -102,7 +123,7 @@ int AnalysisDialog::levelHigh()const{
     return ui.sliderHigh->value();
 }
 
-void AnalysisDialog::sliderReleased(){
+void AnalysisDialog::changeLevel(){
     emit levelChanged();
 }
 

@@ -42,9 +42,11 @@ protected:
     virtual void closeEvent(QCloseEvent *);
 
 private slots:
-    void sliderHighMoved(int value);
-    void sliderLowMoved(int value);
-    void sliderReleased();
+    void changeSpinBoxHigh(int value);
+    void changeSpinBoxLow(int value);
+    void changeSliderPositionHigh();
+    void changeSliderPositionLow();
+    void changeLevel();
 
     void applyThisChange(int state);
     void changeFromComboBox(int toIndex);
@@ -59,11 +61,11 @@ private:
 
 inline void AnalysisDialog::setLevelHigh(int value){
     ui.sliderHigh->setSliderPosition(value);
-    ui.sliderHighLineEdit->setText(QString::number(value));
+    ui.spinBoxHigh->setValue(value);
 }
 inline void AnalysisDialog::setLevelLow(int value){
     ui.sliderLow->setSliderPosition(value);
-    ui.sliderLowLineEdit->setText(QString::number(value));
+    ui.spinBoxLow->setValue(value);
 }
 
 #endif // ANALYSISDIALOG_H

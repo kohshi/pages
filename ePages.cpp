@@ -129,6 +129,8 @@ void ePages::openFile(QString fileName){
     zipFile.close();
 
     if(ui->actionAnalysis->isChecked()){
+        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
+        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
         mpAnalysisDialog->analyze(*mpMainPage->image());
     }
 }
@@ -184,6 +186,8 @@ void ePages::changeMainLabel(){
             mpMainPage =  &mPages[i];
 
             if(mpAnalysisDialog == 0) break;
+            mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
+            mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
             mpAnalysisDialog->analyze(*mpMainPage->image());
             break;
         }
@@ -218,7 +222,7 @@ void ePages::acceptPagePreference(){
             }
         }
         if(from <= to){
-            for(it = from; it != to; it++){
+            for(it = from; it <= to; it++){
                 it->setLevelHigh(mpAnalysisDialog->levelHigh());
                 it->setLevelLow(mpAnalysisDialog->levelLow());
             }
