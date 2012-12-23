@@ -55,6 +55,17 @@ void ePages::openFile(QString fileName){
     zipFile.open(QuaZip::mdUnzip);
     if(!zipFile.isOpen()) return;
 
+    // reset
+    for(int i = 0; i < mPageLabels.size(); i++){
+        delete mPageLabels[i];
+    }
+    mPageLabels.clear();
+    mPages.clear();
+    if(ui->listWidget->layout() != 0){
+        delete ui->listWidget->layout();
+    }
+
+    // read files
     QuaZipFile file(&zipFile);
 
     QVBoxLayout *listLayout = new QVBoxLayout();
@@ -74,7 +85,7 @@ void ePages::openFile(QString fileName){
         if(!file.isOpen()) continue;
 
         QFileInfo fileInfo(file.getActualFileName());
-        if(fileInfo.isDir() || QString::compare(fileInfo.suffix(), "jpg", Qt::CaseInsensitive)){
+        if(fileInfo.isDir()  || QString::compare(fileInfo.suffix(), "jpg", Qt::CaseInsensitive) || fileInfo.isHidden()){
             file.close();
             progressDialog.setValue(i);
             if(progressDialog.wasCanceled()){
@@ -82,7 +93,6 @@ void ePages::openFile(QString fileName){
             }
             continue;
         }
-
 
         Page page;
         page.setFileName(fileInfo.fileName());
@@ -93,6 +103,7 @@ void ePages::openFile(QString fileName){
         PageLabel *label = new PageLabel();
         label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         double aspect = (double)pixmap.width() / pixmap.height();
+
         label->setPixmap(pixmap.scaled(QSize(LIST_AREA_WIDTH, (int)(LIST_AREA_WIDTH/aspect)), Qt::KeepAspectRatio));
         listLayout->addWidget(label);
         page.setPageLabel(label);
@@ -116,6 +127,10 @@ void ePages::openFile(QString fileName){
     }
     ui->listWidget->adjustSize();
     zipFile.close();
+
+    if(ui->actionAnalysis->isChecked()){
+        mpAnalysisDialog->analyze(*mpMainPage->image());
+    }
 }
 
 void ePages::openFileDialog(){
@@ -168,7 +183,7 @@ void ePages::changeMainLabel(){
             ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
             mpMainPage =  &mPages[i];
 
-            if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) break;
+            if(mpAnalysisDialog == 0) break;
             mpAnalysisDialog->analyze(*mpMainPage->image());
             break;
         }
