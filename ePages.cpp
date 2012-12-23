@@ -19,6 +19,8 @@
 #include <QMouseEvent>
 #include <QProgressDialog>
 #include <QUrl>
+#include <QGraphicsScene>
+#include <QGraphicsPixmapItem>
 
 #include <QDebug>
 
@@ -31,6 +33,12 @@ ePages::ePages(QWidget *parent) :
     ui->setupUi(this);
     ui->menuBar->setEnabled(true);
     ui->menuBar->setVisible(true);
+
+    mpMainScene = new QGraphicsScene(this);
+    mpMainPixmapItem = new QGraphicsPixmapItem();
+    mpMainScene->addItem(mpMainPixmapItem);
+    ui->mainGraphicsView->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    ui->mainGraphicsView->setScene(mpMainScene);
 
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
@@ -102,10 +110,9 @@ void ePages::openFile(QString fileName){
         QPixmap pixmap = QPixmap::fromImage(*page.image());
 
         PageLabel *label = new PageLabel();
-        label->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         double aspect = (double)pixmap.width() / pixmap.height();
-
-        label->setPixmap(pixmap.scaled(QSize(LIST_AREA_WIDTH, (int)(LIST_AREA_WIDTH/aspect)), Qt::KeepAspectRatio));
+        double width = ui->listWidget->width() * 0.8;
+        label->setPixmap(pixmap.scaled(QSize(width, (int)(width / aspect)), Qt::KeepAspectRatio));
         listLayout->addWidget(label);
         page.setPageLabel(label);
 
@@ -115,7 +122,7 @@ void ePages::openFile(QString fileName){
         mPages.push_back(page);
 
         if(isFirstPicture){
-            ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
+            mpMainPixmapItem->setPixmap(pixmap.scaled(ui->mainGraphicsView->size(), Qt::KeepAspectRatio));
             mpMainPage =  &mPages.back();
             isFirstPicture = false;
         }
@@ -206,7 +213,7 @@ void ePages::changeMainLabel(){
         if(mPages[i].pageLabel() == label){
             QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
             QPixmap pixmap = QPixmap::fromImage(image);
-            ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
+            mpMainPixmapItem->setPixmap(pixmap.scaled(ui->mainGraphicsView->size(), Qt::KeepAspectRatio));
             mpMainPage =  &mPages[i];
 
             if(mpAnalysisDialog == 0) break;
@@ -226,7 +233,7 @@ void ePages::updateMainLabel(){
     QImage image = convertImage(mpMainPage->image(), high, low);
 
     QPixmap pixmap = QPixmap::fromImage(image);
-    ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
+    mpMainPixmapItem->setPixmap(pixmap.scaled(ui->mainGraphicsView->size(), Qt::KeepAspectRatio));
 }
 
 void ePages::acceptPagePreference(){
@@ -259,7 +266,7 @@ void ePages::acceptPagePreference(){
 void ePages::rejectPagePreference(){
     QImage image = convertImage(mpMainPage->image(), mpMainPage->levelHigh(), mpMainPage->levelLow());
     QPixmap pixmap = QPixmap::fromImage(image);
-    ui->mainLabel->setPixmap(pixmap.scaled(ui->mainLabel->size(), Qt::KeepAspectRatio));
+    mpMainPixmapItem->setPixmap(pixmap.scaled(ui->mainGraphicsView->size(), Qt::KeepAspectRatio));
 
     ui->actionAnalysis->setChecked(false);
 }

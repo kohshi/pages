@@ -16,12 +16,14 @@ SOURCES += main.cpp\
         ePages.cpp \
     AnalysisDialog.cpp \
     PageLabel.cpp \
-    Page.cpp
+    Page.cpp \
+    MainGraphicsView.cpp
 
 HEADERS  += ePages.h \
     AnalysisDialog.h \
     PageLabel.h \
-    Page.h
+    Page.h \
+    MainGraphicsView.h
 
 FORMS    += ePages.ui \
     AnalysisDialog.ui

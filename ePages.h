@@ -11,6 +11,8 @@
 
 class PageLabel;
 class AnalysisDialog;
+class QGraphicsScene;
+class QGraphicsPixmapItem;
 
 namespace Ui {
 class ePages;
@@ -47,6 +49,8 @@ private:
 
 private:
     Ui::ePages *ui;
+    QGraphicsScene *mpMainScene;
+    QGraphicsPixmapItem *mpMainPixmapItem;
 
     QList<Page>       mPages;
     QList<PageLabel*> mPageLabels;
