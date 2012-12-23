@@ -21,6 +21,8 @@
 #include <QUrl>
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
+#include <QCloseEvent>
+#include <QSettings>
 
 #include <QDebug>
 
@@ -33,6 +35,9 @@ ePages::ePages(QWidget *parent) :
     ui->setupUi(this);
     ui->menuBar->setEnabled(true);
     ui->menuBar->setVisible(true);
+
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    setGeometry(settings.value("geometory", QRect(100, 100, 640, 480)).toRect());
 
     mpMainScene = new QGraphicsScene(this);
     mpMainPixmapItem = new QGraphicsPixmapItem();
@@ -205,6 +210,11 @@ void ePages::dropEvent(QDropEvent *event){
         event->acceptProposedAction();
         openFile(fileName);
     }
+}
+
+void ePages::closeEvent(QCloseEvent *){
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    settings.setValue( "geometory", geometry() );
 }
 
 void ePages::changeMainLabel(){

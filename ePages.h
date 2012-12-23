@@ -30,6 +30,8 @@ public:
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
     virtual void dropEvent(QDropEvent *event);
+
+    virtual void closeEvent(QCloseEvent *);
     
 private slots:
     void openFileDialog();
