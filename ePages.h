@@ -32,6 +32,7 @@ protected:
 private slots:
     void openFileDialog();
     void openAnalysisDialog();
+    void exportFiles();
 
     void changeMainLabel();
     void updateMainLabel();

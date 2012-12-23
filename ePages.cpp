@@ -32,10 +32,11 @@ ePages::ePages(QWidget *parent) :
     ui->menuBar->setEnabled(true);
     ui->menuBar->setVisible(true);
 
-    // File
-    connect(ui->actionOpen, SIGNAL(triggered()), this, SLOT(openFileDialog()));
+    // File actions
+    connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
+    connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportFiles()));
 
-    // Edit
+    // Edit actions
     connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
 
     setAcceptDrops(true);
@@ -159,6 +160,29 @@ void ePages::openAnalysisDialog(){
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
     } else {
         mpAnalysisDialog->hide();
+    }
+}
+
+
+void ePages::exportFiles(){
+    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"),".");
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, mPages.size());
+    progressDialog.setLabelText("Export to" + exportDir);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    for(int i = 0; i < mPages.size(); i++){
+        QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
+        QFileInfo fileInfo(mPages[i].fileName());
+        QString outputFileName = exportDir + "/" + fileInfo.fileName();
+        image.save(outputFileName, 0, -1);
+        progressDialog.setValue(i);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
     }
 }
 
