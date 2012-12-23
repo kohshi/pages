@@ -46,9 +46,10 @@ private slots:
     void changeSpinBoxLow(int value);
     void changeSliderPositionHigh();
     void changeSliderPositionLow();
-    void changeLevel();
+    void changeLevelHigh();
+    void changeLevelLow();
 
-    void applyThisChange(int state);
+    void changeFromToComboBox(int state);
     void changeFromComboBox(int toIndex);
     void changeToComboBox(int fromIndex);
 

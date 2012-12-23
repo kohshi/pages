@@ -41,11 +41,11 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
-    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevel()));
-    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevel()));
+    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevelHigh()));
+    connect(ui.sliderLow,  SIGNAL(slaiderReleased()), this, SLOT(changeLevelLow()));
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
-    connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(applyThisChange(int)));
+    connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
 }
@@ -123,11 +123,16 @@ int AnalysisDialog::levelHigh()const{
     return ui.sliderHigh->value();
 }
 
-void AnalysisDialog::changeLevel(){
+void AnalysisDialog::changeLevelHigh(){
+    changeSpinBoxHigh(ui.sliderHigh->value());
+    emit levelChanged();
+}
+void AnalysisDialog::changeLevelLow(){
+    changeSpinBoxHigh(ui.sliderLow->value());
     emit levelChanged();
 }
 
-void AnalysisDialog::applyThisChange(int state){
+void AnalysisDialog::changeFromToComboBox(int state){
     ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
 }

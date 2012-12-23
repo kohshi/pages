@@ -26,7 +26,6 @@
 
 #include <QDebug>
 
-const double ePages::LIST_AREA_WIDTH = 150;
 
 ePages::ePages(QWidget *parent) :
     QMainWindow(parent),

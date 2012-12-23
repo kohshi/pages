@@ -59,8 +59,6 @@ private:
     Page             *mpMainPage;
 
     AnalysisDialog *mpAnalysisDialog;
-
-    static const double LIST_AREA_WIDTH;
 };
 
 #endif // EPAGES_H
