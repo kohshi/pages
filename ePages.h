@@ -39,7 +39,7 @@ private slots:
     void exportFiles();
 
     void changeMainLabel();
-    void updateMainLabel();
+    void previewMainLabel();
 
     void acceptPagePreference();
     void rejectPagePreference();
