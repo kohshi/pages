@@ -11,6 +11,27 @@ public:
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
     virtual void dropEvent(QDropEvent *event);
+
+    virtual void mousePressEvent(QMouseEvent* event);
+    virtual void mouseReleaseEvent(QMouseEvent *event);
+    virtual void mouseMoveEvent(QMouseEvent *event);
+    virtual void wheelEvent(QWheelEvent *event);
+
+    virtual void resizeEvent(QResizeEvent *event);
+
+private:
+    void SetCenter(const QPointF& centerPoint);
+    QPointF GetCenter()const;
+
+private:
+    //Holds the current centerpoint for the view, used for panning and zooming
+    QPointF mCurrentCenterPoint;
+    //From panning the view
+    QPoint mLastPanPoint;
 };
+
+inline QPointF MainGraphicsView::GetCenter()const{
+    return mCurrentCenterPoint;
+}
 
 #endif // MAINGRAPHICSVIEW_H
