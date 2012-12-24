@@ -8,6 +8,8 @@ class MainGraphicsView : public QGraphicsView
 public:
     MainGraphicsView(QWidget * parent = 0);
 
+    double currentScale()const;
+
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
     virtual void dropEvent(QDropEvent *event);

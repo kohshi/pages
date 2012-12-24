@@ -51,6 +51,9 @@ ePages::ePages(QWidget *parent) :
     // Edit actions
     connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
 
+    // View actions
+    connect(ui->actionOneByOnePixelMapping, SIGNAL(triggered()), this, SLOT(oneByOnePixelMapping()));
+
     setAcceptDrops(true);
 
     mpAnalysisDialog = 0;
@@ -129,7 +132,8 @@ void ePages::openFile(QString fileName){
             double marginFactor = 0.9;
             double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * marginFactor;
             double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * marginFactor;
-            ui->mainGraphicsView->scale(scaleHorizontal, scaleVertical);
+            double initialScale =  qMin(scaleHorizontal, scaleVertical);
+            ui->mainGraphicsView->scale(initialScale, initialScale);
             mpMainPixmapItem->setPixmap(pixmap);
             ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
             mpMainPage =  &mPages.back();
@@ -285,6 +289,12 @@ void ePages::rejectPagePreference(){
 
     ui->actionAnalysis->setChecked(false);
 }
+
+void ePages::oneByOnePixelMapping(){
+    double scale = ui->mainGraphicsView->currentScale();
+    ui->mainGraphicsView->scale(1.0 / scale, 1.0 / scale);
+}
+
 
 QImage ePages::convertImage(const QImage *srcImage, int high, int low){
 
