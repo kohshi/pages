@@ -2,6 +2,8 @@
 
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QToolTip>
+#include <QPalette>
 
 MainGraphicsView::MainGraphicsView(QWidget * parent) : QGraphicsView(parent)
 {
@@ -43,6 +45,8 @@ void MainGraphicsView::wheelEvent(QWheelEvent* event) {
     //Adjust to the new center for correct zooming
     QPointF newCenter = screenCenter + offset;
     SetCenter(newCenter);
+
+    QToolTip::showText(mapToGlobal(event->pos()), QString::number(currentScale()*100.0, 'f', 1) + "%");
 }
 
 
@@ -144,4 +148,8 @@ void MainGraphicsView::resizeEvent(QResizeEvent* event){
 
     //Call the subclass resize so the scrollbars are updated correctly
     QGraphicsView::resizeEvent(event);
+}
+
+double MainGraphicsView::currentScale()const{
+    return matrix().m11();//m11(Horizontal scale) as representative scale.
 }

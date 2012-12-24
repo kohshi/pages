@@ -34,15 +34,20 @@ protected:
     virtual void closeEvent(QCloseEvent *);
     
 private slots:
+    // File
     void openFileDialog();
     void openAnalysisDialog();
     void exportFiles();
 
+    // Edit
     void changeMainLabel();
-    void updateMainLabel();
+    void previewMainLabel();
 
     void acceptPagePreference();
     void rejectPagePreference();
+
+    // View
+    void oneByOnePixelMapping();
 
 private:
     void openFile(QString fileName);
