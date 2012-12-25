@@ -312,6 +312,8 @@ void ePages::dropEvent(QDropEvent *event){
         openXmlFile(fileName);
         mXmlFileName = fileName;
     } else return;
+
+    event->acceptProposedAction();
 }
 
 void ePages::closeEvent(QCloseEvent *){
