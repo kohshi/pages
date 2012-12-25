@@ -24,6 +24,7 @@
 #include <QCloseEvent>
 #include <QSettings>
 #include <QXmlStreamWriter>
+#include <QtXml/QDomDocument>
 
 #include <QDebug>
 
@@ -159,18 +160,53 @@ void ePages::openFile(QString fileName){
     }
 }
 
+void ePages::openXmlFile(QString xmlFileName){
+    QFile file(xmlFileName);
+    file.open(QIODevice::ReadOnly | QIODevice::Text);
+
+    QDomDocument doc;
+    doc.setContent(&file);
+    QDomElement root = doc.documentElement();
+    QDomNodeList sources = root.elementsByTagName("source");
+    QString fileName = sources.at(0).toElement().text();
+    QDomNodeList pages = root.elementsByTagName("page");
+
+    openFile(fileName);
+    mZipFileName = fileName;
+
+    for(int i = 0; i < pages.size(); i++){
+        QDomElement page = pages.at(i).toElement();
+        QString sourceFileName = page.elementsByTagName("src").at(0).toElement().text();
+        int levelHigh = page.attribute("levelHigh", "255").toInt();
+        int levelLow =  page.attribute("levelLow", "0").toInt();
+        for(int j = 0; j < mPages.size(); j++){
+            if(sourceFileName == mPages[i].fileName()){
+                mPages[i].setLevelHigh(levelHigh);
+                mPages[i].setLevelLow(levelLow);
+                break;
+            }
+        }
+    }
+
+    file.close();
+}
+
 void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("ZIP (*.zip)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.xml)"));
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
         openFile(fileName);
+        mZipFileName = fileName;
+    } else if(suffix == "xml"){
+        openXmlFile(fileName);
+        mXmlFileName = fileName;
+    } else return;
 
-        QFileInfo fileInfo(fileName);
-        settings.setValue("lastOpenDir", fileInfo.absolutePath());
-    }
+    QFileInfo fileInfo(fileName);
+    settings.setValue("lastOpenDir", fileInfo.absolutePath());
 }
 
 void ePages::openAnalysisDialog(){
@@ -230,7 +266,7 @@ void ePages::saveAs(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastSaveDir = settings.value("lastSaveDir", "~").toString();
-    QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir);
+    QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir, tr("XML (*.xml)"));
     saveXmlFile(xmlFileName);
     mXmlFileName = xmlFileName;
     setWindowTitle("ePages [" + mXmlFileName + "]");
@@ -239,19 +275,20 @@ void ePages::saveAs(){
 
 void ePages::saveXmlFile(QString fileName){
     QFile file(fileName);
-    file.open(QIODevice::WriteOnly);
+    file.open(QIODevice::WriteOnly | QIODevice::Text);
 
     QXmlStreamWriter writer(&file);
     writer.setAutoFormatting(true);
     writer.writeStartDocument();
     writer.writeStartElement("ePages");
+    writer.writeTextElement("source", mZipFileName);
 
     for(int i = 0; i < mPages.size(); i++){
-        writer.writeStartElement("Page");
+        writer.writeStartElement("page");
         writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
         writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
         writer.writeTextElement("src", mPages[i].fileName());
-        writer.writeEndElement();//Page
+        writer.writeEndElement();//page
     }
 
     writer.writeEndElement();//ePages
@@ -269,9 +306,12 @@ void ePages::dropEvent(QDropEvent *event){
     QString fileName = url.toLocalFile();
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
-        event->acceptProposedAction();
         openFile(fileName);
-    }
+        mZipFileName = fileName;
+    } else if(suffix == "xml"){
+        openXmlFile(fileName);
+        mXmlFileName = fileName;
+    } else return;
 }
 
 void ePages::closeEvent(QCloseEvent *){

@@ -53,6 +53,7 @@ private slots:
 
 private:
     void openFile(QString fileName);
+    void openXmlFile(QString fileName);
     void saveXmlFile(QString fileName);
 
     QImage convertImage(const QImage *image, int high, int low);
@@ -66,6 +67,7 @@ private:
     QList<PageLabel*> mPageLabels;
     Page             *mpMainPage;
 
+    QString mZipFileName;
     QString mXmlFileName;
 
     AnalysisDialog *mpAnalysisDialog;
