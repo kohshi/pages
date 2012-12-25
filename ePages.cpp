@@ -23,6 +23,8 @@
 #include <QGraphicsPixmapItem>
 #include <QCloseEvent>
 #include <QSettings>
+#include <QXmlStreamWriter>
+#include <QtXml/QDomDocument>
 
 #include <QDebug>
 
@@ -47,6 +49,8 @@ ePages::ePages(QWidget *parent) :
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
     connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportFiles()));
+    connect(ui->actionSave,   SIGNAL(triggered()), this, SLOT(save()));
+    connect(ui->actionSaveAs, SIGNAL(triggered()), this, SLOT(saveAs()));
 
     // Edit actions
     connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
@@ -156,12 +160,53 @@ void ePages::openFile(QString fileName){
     }
 }
 
+void ePages::openXmlFile(QString xmlFileName){
+    QFile file(xmlFileName);
+    file.open(QIODevice::ReadOnly | QIODevice::Text);
+
+    QDomDocument doc;
+    doc.setContent(&file);
+    QDomElement root = doc.documentElement();
+    QDomNodeList sources = root.elementsByTagName("source");
+    QString fileName = sources.at(0).toElement().text();
+    QDomNodeList pages = root.elementsByTagName("page");
+
+    openFile(fileName);
+    mZipFileName = fileName;
+
+    for(int i = 0; i < pages.size(); i++){
+        QDomElement page = pages.at(i).toElement();
+        QString sourceFileName = page.elementsByTagName("src").at(0).toElement().text();
+        int levelHigh = page.attribute("levelHigh", "255").toInt();
+        int levelLow =  page.attribute("levelLow", "0").toInt();
+        for(int j = 0; j < mPages.size(); j++){
+            if(sourceFileName == mPages[i].fileName()){
+                mPages[i].setLevelHigh(levelHigh);
+                mPages[i].setLevelLow(levelLow);
+                break;
+            }
+        }
+    }
+
+    file.close();
+}
+
 void ePages::openFileDialog(){
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),".",tr("File (*.zip)"));
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.xml)"));
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
         openFile(fileName);
-    }
+        mZipFileName = fileName;
+    } else if(suffix == "xml"){
+        openXmlFile(fileName);
+        mXmlFileName = fileName;
+    } else return;
+
+    QFileInfo fileInfo(fileName);
+    settings.setValue("lastOpenDir", fileInfo.absolutePath());
 }
 
 void ePages::openAnalysisDialog(){
@@ -185,7 +230,10 @@ void ePages::openAnalysisDialog(){
 
 
 void ePages::exportFiles(){
-    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"),".");
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastExportDir = settings.value("lastExportDir", "~").toString();
+    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"), lastExportDir);
 
     QProgressDialog progressDialog(this);
     progressDialog.setRange(0, mPages.size());
@@ -204,6 +252,49 @@ void ePages::exportFiles(){
             break;
         }
     }
+
+    QFileInfo fileInfo(exportDir);
+    settings.setValue("lastExportDir", fileInfo.absolutePath());
+}
+
+void ePages::save(){
+    saveXmlFile(mXmlFileName);
+    setWindowTitle("ePages [" + mXmlFileName + "]");
+}
+
+void ePages::saveAs(){
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastSaveDir = settings.value("lastSaveDir", "~").toString();
+    QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir, tr("XML (*.xml)"));
+    saveXmlFile(xmlFileName);
+    mXmlFileName = xmlFileName;
+    setWindowTitle("ePages [" + mXmlFileName + "]");
+    ui->actionSave->setEnabled(true);
+}
+
+void ePages::saveXmlFile(QString fileName){
+    QFile file(fileName);
+    file.open(QIODevice::WriteOnly | QIODevice::Text);
+
+    QXmlStreamWriter writer(&file);
+    writer.setAutoFormatting(true);
+    writer.writeStartDocument();
+    writer.writeStartElement("ePages");
+    writer.writeTextElement("source", mZipFileName);
+
+    for(int i = 0; i < mPages.size(); i++){
+        writer.writeStartElement("page");
+        writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
+        writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
+        writer.writeTextElement("src", mPages[i].fileName());
+        writer.writeEndElement();//page
+    }
+
+    writer.writeEndElement();//ePages
+    writer.writeEndDocument();
+
+    file.close();
 }
 
 void ePages::dragEnterEvent(QDragEnterEvent *event){
@@ -215,9 +306,14 @@ void ePages::dropEvent(QDropEvent *event){
     QString fileName = url.toLocalFile();
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
-        event->acceptProposedAction();
         openFile(fileName);
-    }
+        mZipFileName = fileName;
+    } else if(suffix == "xml"){
+        openXmlFile(fileName);
+        mXmlFileName = fileName;
+    } else return;
+
+    event->acceptProposedAction();
 }
 
 void ePages::closeEvent(QCloseEvent *){
@@ -279,6 +375,9 @@ void ePages::acceptPagePreference(){
         }
     }
 
+    if(mXmlFileName.isEmpty()){
+        setWindowTitle("ePages [" + mXmlFileName + "*]");
+    }
     ui->actionAnalysis->setChecked(false);
 }
 
