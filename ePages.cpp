@@ -157,10 +157,16 @@ void ePages::openFile(QString fileName){
 }
 
 void ePages::openFileDialog(){
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"),".",tr("File (*.zip)"));
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("ZIP (*.zip)"));
     QString suffix = QFileInfo(fileName).suffix().toLower();
     if(suffix=="zip"){
         openFile(fileName);
+
+        QFileInfo fileInfo(fileName);
+        settings.setValue("lastOpenDir", fileInfo.absolutePath());
     }
 }
 
@@ -185,7 +191,10 @@ void ePages::openAnalysisDialog(){
 
 
 void ePages::exportFiles(){
-    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"),".");
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastExportDir = settings.value("lastExportDir", "~").toString();
+    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"), lastExportDir);
 
     QProgressDialog progressDialog(this);
     progressDialog.setRange(0, mPages.size());
@@ -204,6 +213,9 @@ void ePages::exportFiles(){
             break;
         }
     }
+
+    QFileInfo fileInfo(exportDir);
+    settings.setValue("lastExportDir", fileInfo.absolutePath());
 }
 
 void ePages::dragEnterEvent(QDragEnterEvent *event){
