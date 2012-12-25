@@ -38,6 +38,8 @@ private slots:
     void openFileDialog();
     void openAnalysisDialog();
     void exportFiles();
+    void save();
+    void saveAs();
 
     // Edit
     void changeMainLabel();
@@ -51,6 +53,7 @@ private slots:
 
 private:
     void openFile(QString fileName);
+    void saveXmlFile(QString fileName);
 
     QImage convertImage(const QImage *image, int high, int low);
 
@@ -62,6 +65,8 @@ private:
     QList<Page>       mPages;
     QList<PageLabel*> mPageLabels;
     Page             *mpMainPage;
+
+    QString mXmlFileName;
 
     AnalysisDialog *mpAnalysisDialog;
 };

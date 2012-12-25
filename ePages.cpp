@@ -23,6 +23,7 @@
 #include <QGraphicsPixmapItem>
 #include <QCloseEvent>
 #include <QSettings>
+#include <QXmlStreamWriter>
 
 #include <QDebug>
 
@@ -47,6 +48,8 @@ ePages::ePages(QWidget *parent) :
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
     connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportFiles()));
+    connect(ui->actionSave,   SIGNAL(triggered()), this, SLOT(save()));
+    connect(ui->actionSaveAs, SIGNAL(triggered()), this, SLOT(saveAs()));
 
     // Edit actions
     connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
@@ -218,6 +221,45 @@ void ePages::exportFiles(){
     settings.setValue("lastExportDir", fileInfo.absolutePath());
 }
 
+void ePages::save(){
+    saveXmlFile(mXmlFileName);
+    setWindowTitle("ePages [" + mXmlFileName + "]");
+}
+
+void ePages::saveAs(){
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+
+    QString lastSaveDir = settings.value("lastSaveDir", "~").toString();
+    QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir);
+    saveXmlFile(xmlFileName);
+    mXmlFileName = xmlFileName;
+    setWindowTitle("ePages [" + mXmlFileName + "]");
+    ui->actionSave->setEnabled(true);
+}
+
+void ePages::saveXmlFile(QString fileName){
+    QFile file(fileName);
+    file.open(QIODevice::WriteOnly);
+
+    QXmlStreamWriter writer(&file);
+    writer.setAutoFormatting(true);
+    writer.writeStartDocument();
+    writer.writeStartElement("ePages");
+
+    for(int i = 0; i < mPages.size(); i++){
+        writer.writeStartElement("Page");
+        writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
+        writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
+        writer.writeTextElement("src", mPages[i].fileName());
+        writer.writeEndElement();//Page
+    }
+
+    writer.writeEndElement();//ePages
+    writer.writeEndDocument();
+
+    file.close();
+}
+
 void ePages::dragEnterEvent(QDragEnterEvent *event){
     event->accept();
 }
@@ -291,6 +333,9 @@ void ePages::acceptPagePreference(){
         }
     }
 
+    if(mXmlFileName.isEmpty()){
+        setWindowTitle("ePages [" + mXmlFileName + "*]");
+    }
     ui->actionAnalysis->setChecked(false);
 }
 
