@@ -42,7 +42,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
     connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevelHigh()));
-    connect(ui.sliderLow,  SIGNAL(slaiderReleased()), this, SLOT(changeLevelLow()));
+    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevelLow()));
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
