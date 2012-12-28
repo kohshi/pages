@@ -31,7 +31,9 @@ protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
     virtual void dropEvent(QDropEvent *event);
 
-    virtual void closeEvent(QCloseEvent *);
+    virtual void keyPressEvent(QKeyEvent *event);
+
+    virtual void closeEvent(QCloseEvent *event);
     
 private slots:
     // File
