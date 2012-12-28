@@ -29,6 +29,7 @@ FORMS    += ePages.ui \
     AnalysisDialog.ui
 
 macx: LIBS += -Lexternal/quazip/release/MacOS/quazip.framework/Contents -Lexternal/qwt/release/MacOS/qwt.framework/Contents -lquazip -lqwt
+macx: ICON = ePages.icns
 
 INCLUDEPATH += /Developer/qt/quazip/include
 INCLUDEPATH += /usr/local/qwt-6.0.2/include
