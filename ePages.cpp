@@ -271,6 +271,9 @@ void ePages::saveAs(){
     mXmlFileName = xmlFileName;
     setWindowTitle("ePages [" + mXmlFileName + "]");
     ui->actionSave->setEnabled(true);
+
+    QFileInfo fileInfo(mXmlFileName);
+    settings.setValue("lastSaveDir", fileInfo.absolutePath());
 }
 
 void ePages::saveXmlFile(QString fileName){
