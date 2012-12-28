@@ -162,9 +162,5 @@ double MainGraphicsView::currentScale()const{
 }
 
 void MainGraphicsView::keyPressEvent(QKeyEvent *event){
-    if(!(event->modifiers() & Qt::ControlModifier)){
-        event->accept();
-        return;
-    }
     event->ignore();
 }

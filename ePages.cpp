@@ -205,6 +205,9 @@ void ePages::openFileDialog(){
         mXmlFileName = fileName;
     } else return;
 
+    updateActions();
+    updateWinodowTitle();
+
     QFileInfo fileInfo(fileName);
     settings.setValue("lastOpenDir", fileInfo.absolutePath());
 }
@@ -226,6 +229,8 @@ void ePages::openAnalysisDialog(){
     } else {
         mpAnalysisDialog->hide();
     }
+
+    updateActions();
 }
 
 
@@ -259,7 +264,8 @@ void ePages::exportFiles(){
 
 void ePages::save(){
     saveXmlFile(mXmlFileName);
-    setWindowTitle("ePages [" + mXmlFileName + "]");
+    updateActions();
+    updateWinodowTitle();
 }
 
 void ePages::saveAs(){
@@ -269,8 +275,9 @@ void ePages::saveAs(){
     QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir, tr("XML (*.xml)"));
     saveXmlFile(xmlFileName);
     mXmlFileName = xmlFileName;
-    setWindowTitle("ePages [" + mXmlFileName + "]");
-    ui->actionSave->setEnabled(true);
+
+    updateActions();
+    updateWinodowTitle();
 
     QFileInfo fileInfo(mXmlFileName);
     settings.setValue("lastSaveDir", fileInfo.absolutePath());
@@ -315,6 +322,9 @@ void ePages::dropEvent(QDropEvent *event){
         openXmlFile(fileName);
         mXmlFileName = fileName;
     } else return;
+
+    updateActions();
+    updateWinodowTitle();
 
     event->acceptProposedAction();
 }
@@ -378,7 +388,7 @@ void ePages::acceptPagePreference(){
         }
     }
 
-    if(mXmlFileName.isEmpty()){
+    if(!mXmlFileName.isEmpty()){
         setWindowTitle("ePages [" + mXmlFileName + "*]");
     }
     ui->actionAnalysis->setChecked(false);
@@ -432,18 +442,39 @@ void ePages::keyPressEvent(QKeyEvent *event){
         return;
     }
 
+    if(!(event->key() == Qt::Key_Down || event->key() == Qt::Key_Up)){
+        event->accept();
+        return;
+    }
+
     for(int i = 0; i < mPages.size(); i++){
         if(mpMainPage == &mPages[i]){
             switch(event->key()){
             case Qt::Key_Down:
-                mPages[i+1].pageLabel()->emitClicked();
+                if(i+1 < mPages.size()){
+                    mPages[i+1].pageLabel()->emitClicked();
+                }
                 break;
             case Qt::Key_Up:
-                mPages[i-1].pageLabel()->emitClicked();
+                if(i-1 >= 0){
+                    mPages[i-1].pageLabel()->emitClicked();
+                }
                 break;
             default: break;
             }
             break;
         }
     }
+}
+
+void ePages::updateActions(){
+    ui->actionSave->setEnabled(!mXmlFileName.isEmpty());
+}
+
+void ePages::updateWinodowTitle(){
+    QString title = "ePages";
+    if(!mXmlFileName.isEmpty()){
+        title += "[" + mXmlFileName + "]";
+    }
+    setWindowTitle(title);
 }

@@ -58,6 +58,9 @@ private:
     void openXmlFile(QString fileName);
     void saveXmlFile(QString fileName);
 
+    void updateActions();
+    void updateWinodowTitle();
+
     QImage convertImage(const QImage *image, int high, int low);
 
 private:
