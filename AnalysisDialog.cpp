@@ -128,7 +128,7 @@ void AnalysisDialog::changeLevelHigh(){
     emit levelChanged();
 }
 void AnalysisDialog::changeLevelLow(){
-    changeSpinBoxHigh(ui.sliderLow->value());
+    changeSpinBoxLow(ui.sliderLow->value());
     emit levelChanged();
 }
 
