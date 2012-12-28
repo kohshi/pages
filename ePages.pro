@@ -28,9 +28,9 @@ HEADERS  += ePages.h \
 FORMS    += ePages.ui \
     AnalysisDialog.ui
 
-macx: LIBS += -Lexternal/quazip/release/MacOS -Lexternal/qwt/release/MacOS -lquazip -lqwt
+macx: LIBS += -Lexternal/quazip/release/MacOS/quazip.framework/Contents -Lexternal/qwt/release/MacOS/qwt.framework/Contents -lquazip -lqwt
 
 INCLUDEPATH += /Developer/qt/quazip/include
 INCLUDEPATH += /usr/local/qwt-6.0.2/include
-DEPENDPATH += external/quazip/release/MacOS
-DEPTHDPATH += external/qwt/release/MacOS
+DEPENDPATH += external/quazip/release/MacOS/quazip.framework/Contents
+DEPTHDPATH += external/qwt/release/MacOS/qwt.framwork/Contents
