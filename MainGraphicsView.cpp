@@ -5,6 +5,8 @@
 #include <QToolTip>
 #include <QPalette>
 
+#include <QDebug>
+
 MainGraphicsView::MainGraphicsView(QWidget * parent) : QGraphicsView(parent)
 {
 }
@@ -19,6 +21,11 @@ void MainGraphicsView::dropEvent(QDropEvent *event){
 }
 
 void MainGraphicsView::wheelEvent(QWheelEvent* event) {
+
+    if(!(event->modifiers() & Qt::ControlModifier)){
+        QGraphicsView::wheelEvent(event);// scroll
+        return;
+    }
 
     //Get the position of the mouse before scaling, in scene coords
     QPointF pointBeforeScale(mapToScene(event->pos()));
@@ -152,4 +159,12 @@ void MainGraphicsView::resizeEvent(QResizeEvent* event){
 
 double MainGraphicsView::currentScale()const{
     return matrix().m11();//m11(Horizontal scale) as representative scale.
+}
+
+void MainGraphicsView::keyPressEvent(QKeyEvent *event){
+    if(!(event->modifiers() & Qt::ControlModifier)){
+        event->accept();
+        return;
+    }
+    event->ignore();
 }

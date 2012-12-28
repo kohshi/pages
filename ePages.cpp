@@ -425,3 +425,25 @@ QImage ePages::convertImage(const QImage *srcImage, int high, int low){
     }
     return image;
 }
+
+void ePages::keyPressEvent(QKeyEvent *event){
+    if(!ui->mainGraphicsView->hasFocus()){
+        event->accept();
+        return;
+    }
+
+    for(int i = 0; i < mPages.size(); i++){
+        if(mpMainPage == &mPages[i]){
+            switch(event->key()){
+            case Qt::Key_Down:
+                mPages[i+1].pageLabel()->emitClicked();
+                break;
+            case Qt::Key_Up:
+                mPages[i-1].pageLabel()->emitClicked();
+                break;
+            default: break;
+            }
+            break;
+        }
+    }
+}
