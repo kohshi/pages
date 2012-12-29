@@ -3,8 +3,11 @@
 
 #include <QDialog>
 
+class Page;
+class QStandardItemModel;
+
 namespace Ui {
-class InspectorDialog;
+class InspectorDialogClass;
 }
 
 class InspectorDialog : public QDialog
@@ -14,6 +17,8 @@ class InspectorDialog : public QDialog
 public:
     explicit InspectorDialog(QWidget *parent = 0);
     ~InspectorDialog();
+
+    void setPage(const Page &page);
     
 signals:
     void closed();
@@ -22,7 +27,9 @@ protected:
     virtual void closeEvent(QCloseEvent *);
 
 private:
-    Ui::InspectorDialog *ui;
+    Ui::InspectorDialogClass *ui;
+
+    QStandardItemModel *mpModel;
 };
 
 #endif // INSPECTORDIALOG_H

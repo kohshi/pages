@@ -185,6 +185,9 @@
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
    <property name="text">
     <string>Open Analysis Dialog</string>
    </property>
@@ -215,6 +218,9 @@
   <action name="actionInspector">
    <property name="checkable">
     <bool>true</bool>
+   </property>
+   <property name="enabled">
+    <bool>false</bool>
    </property>
    <property name="text">
     <string>Open Inspector Dialog</string>

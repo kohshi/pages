@@ -160,6 +160,10 @@ void ePages::openFile(QString fileName){
     ui->listWidget->adjustSize();
     zipFile.close();
 
+    if(mPages.size() > 0){
+        ui->actionAnalysis->setEnabled(true);
+        ui->actionInspector->setEnabled(true);
+    }
 }
 
 void ePages::openXmlFile(QString xmlFileName){
@@ -225,10 +229,10 @@ void ePages::openAnalysisDialog(){
     }
 
     if(ui->actionAnalysis->isChecked()){
-        mpAnalysisDialog->show();
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
+        mpAnalysisDialog->show();
     } else {
         mpAnalysisDialog->hide();
     }
@@ -243,6 +247,7 @@ void ePages::openInspectorDialog(){
     }
 
     if(ui->actionInspector->isChecked()){
+        mpInspectorDialog->setPage(*mpMainPage);
         mpInspectorDialog->show();
     } else {
         mpInspectorDialog->hide();
@@ -379,6 +384,10 @@ void ePages::setMainLabel(Page &page){
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
         mpAnalysisDialog->analyze(*mpMainPage->image());
+    }
+
+    if(ui->actionInspector->isChecked()){
+        mpInspectorDialog->setPage(*mpMainPage);
     }
 }
 
