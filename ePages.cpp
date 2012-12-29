@@ -338,18 +338,23 @@ void ePages::changeMainLabel(){
     PageLabel *label = qobject_cast<PageLabel*>(sender());
     for(int i = 0; i < mPages.size(); i++){
         if(mPages[i].pageLabel() == label){
-            QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
-            QPixmap pixmap = QPixmap::fromImage(image);
-            mpMainPixmapItem->setPixmap(pixmap);
-            ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
-            mpMainPage =  &mPages[i];
-
-            if(mpAnalysisDialog == 0) break;
-            mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
-            mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-            mpAnalysisDialog->analyze(*mpMainPage->image());
+            changeMainLabel(mPages[i]);
             break;
         }
+    }
+}
+
+void ePages::changeMainLabel(Page &page){
+    QImage image = convertImage(page.image(), page.levelHigh(), page.levelLow());
+    QPixmap pixmap = QPixmap::fromImage(image);
+    mpMainPixmapItem->setPixmap(pixmap);
+    ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
+    mpMainPage =  &page;;
+
+    if(mpAnalysisDialog != 0){
+        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
+        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
+        mpAnalysisDialog->analyze(*mpMainPage->image());
     }
 }
 
@@ -452,12 +457,12 @@ void ePages::keyPressEvent(QKeyEvent *event){
             switch(event->key()){
             case Qt::Key_Down:
                 if(i+1 < mPages.size()){
-                    mPages[i+1].pageLabel()->emitClicked();
+                    changeMainLabel(mPages[i+1]);
                 }
                 break;
             case Qt::Key_Up:
                 if(i-1 >= 0){
-                    mPages[i-1].pageLabel()->emitClicked();
+                    changeMainLabel(mPages[i-1]);
                 }
                 break;
             default: break;
