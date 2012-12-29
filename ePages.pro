@@ -17,16 +17,19 @@ SOURCES += main.cpp\
     AnalysisDialog.cpp \
     PageLabel.cpp \
     Page.cpp \
-    MainGraphicsView.cpp
+    MainGraphicsView.cpp \
+    InspectorDialog.cpp
 
 HEADERS  += ePages.h \
     AnalysisDialog.h \
     PageLabel.h \
     Page.h \
-    MainGraphicsView.h
+    MainGraphicsView.h \
+    InspectorDialog.h
 
 FORMS    += ePages.ui \
-    AnalysisDialog.ui
+    AnalysisDialog.ui \
+    InspectorDialog.ui
 
 macx: LIBS += -Lexternal/quazip/release/MacOS/quazip.framework/Contents -Lexternal/qwt/release/MacOS/qwt.framework/Contents -lquazip -lqwt
 macx: ICON = ePages.icns

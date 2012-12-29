@@ -8,6 +8,7 @@
 
 #include "PageLabel.h"
 #include "AnalysisDialog.h"
+#include "InspectorDialog.h"
 
 #include <QFileDialog>
 #include <QString>
@@ -54,6 +55,7 @@ ePages::ePages(QWidget *parent) :
 
     // Edit actions
     connect(ui->actionAnalysis, SIGNAL(triggered()), this, SLOT(openAnalysisDialog()));
+    connect(ui->actionInspector, SIGNAL(triggered()), this, SLOT(openInspectorDialog()));
 
     // View actions
     connect(ui->actionOneByOnePixelMapping, SIGNAL(triggered()), this, SLOT(oneByOnePixelMapping()));
@@ -61,12 +63,14 @@ ePages::ePages(QWidget *parent) :
     setAcceptDrops(true);
 
     mpAnalysisDialog = 0;
+    mpInspectorDialog = 0;
     mpMainPage = 0;
 }
 
 ePages::~ePages()
 {
     if(mpAnalysisDialog) delete mpAnalysisDialog;
+    if(mpInspectorDialog) delete mpInspectorDialog;
     delete ui;
 }
 
@@ -227,6 +231,21 @@ void ePages::openAnalysisDialog(){
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
     } else {
         mpAnalysisDialog->hide();
+    }
+
+    updateActions();
+}
+
+void ePages::openInspectorDialog(){
+    if(mpInspectorDialog == 0){
+        mpInspectorDialog = new InspectorDialog(this);
+        connect(mpInspectorDialog, SIGNAL(closed()), this, SLOT(closeInspectorDialog()));
+    }
+
+    if(ui->actionInspector->isChecked()){
+        mpInspectorDialog->show();
+    } else {
+        mpInspectorDialog->hide();
     }
 
     updateActions();
@@ -410,6 +429,10 @@ void ePages::rejectPagePreference(){
     mpMainPixmapItem->setPixmap(pixmap);
 
     ui->actionAnalysis->setChecked(false);
+}
+
+void ePages::closeInspectorDialog(){
+    ui->actionInspector->setChecked(false);
 }
 
 void ePages::oneByOnePixelMapping(){
