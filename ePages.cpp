@@ -229,9 +229,12 @@ void ePages::openAnalysisDialog(){
     }
 
     if(ui->actionAnalysis->isChecked()){
+        QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+        QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
+        mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
     } else {
         mpAnalysisDialog->hide();
@@ -247,7 +250,10 @@ void ePages::openInspectorDialog(){
     }
 
     if(ui->actionInspector->isChecked()){
+        QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+        QPoint lastPos = settings.value("inspectorDialogLastPosition", mpInspectorDialog->pos()).toPoint();
         mpInspectorDialog->setPage(*mpMainPage);
+        mpInspectorDialog->move(lastPos);
         mpInspectorDialog->show();
     } else {
         mpInspectorDialog->hide();
@@ -429,6 +435,9 @@ void ePages::acceptPagePreference(){
     if(!mXmlFileName.isEmpty()){
         setWindowTitle("ePages [" + mXmlFileName + "*]");
     }
+
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
     ui->actionAnalysis->setChecked(false);
 }
 
@@ -437,10 +446,14 @@ void ePages::rejectPagePreference(){
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
 
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
     ui->actionAnalysis->setChecked(false);
 }
 
 void ePages::closeInspectorDialog(){
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    settings.setValue("inspectorDialogLastPosition", mpInspectorDialog->pos());
     ui->actionInspector->setChecked(false);
 }
 
