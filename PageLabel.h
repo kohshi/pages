@@ -15,8 +15,6 @@ public:
     void setImage(const QImage *image);
     const QImage *image()const;
 
-    void emitClicked();
-
 signals:
     void clicked();
 
@@ -34,10 +32,6 @@ inline void PageLabel::setImage(const QImage *image){
 
 inline const QImage *PageLabel::image()const{
     return mpImage;
-}
-
-inline void PageLabel::emitClicked(){
-    emit clicked();
 }
 
 #endif // PAGELABEL_H

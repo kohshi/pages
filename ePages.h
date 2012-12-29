@@ -11,6 +11,7 @@
 
 class PageLabel;
 class AnalysisDialog;
+class InspectorDialog;
 class QGraphicsScene;
 class QGraphicsPixmapItem;
 
@@ -38,17 +39,21 @@ protected:
 private slots:
     // File
     void openFileDialog();
-    void openAnalysisDialog();
     void exportFiles();
     void save();
     void saveAs();
 
     // Edit
+    void openAnalysisDialog();
+    void openInspectorDialog();
+
     void changeMainLabel();
     void previewMainLabel();
 
     void acceptPagePreference();
     void rejectPagePreference();
+
+    void closeInspectorDialog();
 
     // View
     void oneByOnePixelMapping();
@@ -60,6 +65,8 @@ private:
 
     void updateActions();
     void updateWinodowTitle();
+
+    void setMainLabel(Page &page);
 
     QImage convertImage(const QImage *image, int high, int low);
 
@@ -76,6 +83,7 @@ private:
     QString mXmlFileName;
 
     AnalysisDialog *mpAnalysisDialog;
+    InspectorDialog *mpInspectorDialog;
 };
 
 #endif // EPAGES_H

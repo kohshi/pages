@@ -48,13 +48,13 @@
         </property>
         <property name="minimumSize">
          <size>
-          <width>150</width>
+          <width>170</width>
           <height>0</height>
          </size>
         </property>
         <property name="maximumSize">
          <size>
-          <width>150</width>
+          <width>170</width>
           <height>16777215</height>
          </size>
         </property>
@@ -76,7 +76,7 @@
            <x>0</x>
            <y>0</y>
            <width>150</width>
-           <height>402</height>
+           <height>417</height>
           </rect>
          </property>
          <property name="sizePolicy">
@@ -156,6 +156,7 @@
      <string>Edit</string>
     </property>
     <addaction name="actionAnalysis"/>
+    <addaction name="actionInspector"/>
    </widget>
    <widget class="QMenu" name="menuView">
     <property name="title">
@@ -184,8 +185,11 @@
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
    <property name="text">
-    <string>Analysis</string>
+    <string>Open Analysis Dialog</string>
    </property>
   </action>
   <action name="actionExport">
@@ -209,6 +213,17 @@
   <action name="actionSaveAs">
    <property name="text">
     <string>Save As</string>
+   </property>
+  </action>
+  <action name="actionInspector">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Open Inspector Dialog</string>
    </property>
   </action>
  </widget>

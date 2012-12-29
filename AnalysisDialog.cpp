@@ -48,6 +48,8 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
+
+    setWindowFlags(Qt::WindowStaysOnTopHint | windowFlags());
 }
 
 AnalysisDialog::~AnalysisDialog()
