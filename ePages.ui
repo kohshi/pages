@@ -48,13 +48,13 @@
         </property>
         <property name="minimumSize">
          <size>
-          <width>150</width>
+          <width>170</width>
           <height>0</height>
          </size>
         </property>
         <property name="maximumSize">
          <size>
-          <width>150</width>
+          <width>170</width>
           <height>16777215</height>
          </size>
         </property>
@@ -76,7 +76,7 @@
            <x>0</x>
            <y>0</y>
            <width>150</width>
-           <height>402</height>
+           <height>417</height>
           </rect>
          </property>
          <property name="sizePolicy">

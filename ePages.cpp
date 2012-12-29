@@ -61,6 +61,7 @@ ePages::ePages(QWidget *parent) :
     setAcceptDrops(true);
 
     mpAnalysisDialog = 0;
+    mpMainPage = 0;
 }
 
 ePages::~ePages()
@@ -84,6 +85,7 @@ void ePages::openFile(QString fileName){
     if(ui->listWidget->layout() != 0){
         delete ui->listWidget->layout();
     }
+    mpMainPage = 0;
 
     // read files
     QuaZipFile file(&zipFile);
@@ -133,14 +135,15 @@ void ePages::openFile(QString fileName){
         mPages.push_back(page);
 
         if(isFirstPicture){
+            // setup initial main view scale
             double marginFactor = 0.9;
             double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * marginFactor;
             double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * marginFactor;
             double initialScale =  qMin(scaleHorizontal, scaleVertical);
-            ui->mainGraphicsView->scale(initialScale, initialScale);
-            mpMainPixmapItem->setPixmap(pixmap);
-            ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
-            mpMainPage =  &mPages.back();
+            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
+            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
+
+            setMainLabel(mPages[0]);
             isFirstPicture = false;
         }
 
@@ -153,11 +156,6 @@ void ePages::openFile(QString fileName){
     ui->listWidget->adjustSize();
     zipFile.close();
 
-    if(ui->actionAnalysis->isChecked()){
-        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
-        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-        mpAnalysisDialog->analyze(*mpMainPage->image());
-    }
 }
 
 void ePages::openXmlFile(QString xmlFileName){
@@ -180,9 +178,10 @@ void ePages::openXmlFile(QString xmlFileName){
         int levelHigh = page.attribute("levelHigh", "255").toInt();
         int levelLow =  page.attribute("levelLow", "0").toInt();
         for(int j = 0; j < mPages.size(); j++){
-            if(sourceFileName == mPages[i].fileName()){
-                mPages[i].setLevelHigh(levelHigh);
-                mPages[i].setLevelLow(levelLow);
+            if(sourceFileName == mPages[j].fileName()){
+                mPages[j].setLevelHigh(levelHigh);
+                mPages[j].setLevelLow(levelLow);
+                if(j == 0) setMainLabel(mPages[0]);
                 break;
             }
         }
@@ -338,20 +337,26 @@ void ePages::changeMainLabel(){
     PageLabel *label = qobject_cast<PageLabel*>(sender());
     for(int i = 0; i < mPages.size(); i++){
         if(mPages[i].pageLabel() == label){
-            changeMainLabel(mPages[i]);
+            setMainLabel(mPages[i]);
             break;
         }
     }
 }
 
-void ePages::changeMainLabel(Page &page){
+void ePages::setMainLabel(Page &page){
     QImage image = convertImage(page.image(), page.levelHigh(), page.levelLow());
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
     ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
-    mpMainPage =  &page;;
+    Page *previousMainPage = mpMainPage;
+    mpMainPage =  &page;
 
-    if(mpAnalysisDialog != 0){
+    // update selected frame
+    if(previousMainPage != 0) previousMainPage->pageLabel()->setFrameStyle(QFrame::NoFrame);
+    mpMainPage->pageLabel()->setFrameStyle(QFrame::Panel | QFrame::Plain);
+    mpMainPage->pageLabel()->setLineWidth(3);
+
+    if(ui->actionAnalysis->isChecked()){
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
         mpAnalysisDialog->analyze(*mpMainPage->image());
@@ -457,12 +462,12 @@ void ePages::keyPressEvent(QKeyEvent *event){
             switch(event->key()){
             case Qt::Key_Down:
                 if(i+1 < mPages.size()){
-                    changeMainLabel(mPages[i+1]);
+                    setMainLabel(mPages[i+1]);
                 }
                 break;
             case Qt::Key_Up:
                 if(i-1 >= 0){
-                    changeMainLabel(mPages[i-1]);
+                    setMainLabel(mPages[i-1]);
                 }
                 break;
             default: break;

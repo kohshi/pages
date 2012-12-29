@@ -61,7 +61,7 @@ private:
     void updateActions();
     void updateWinodowTitle();
 
-    void changeMainLabel(Page &page);
+    void setMainLabel(Page &page);
 
     QImage convertImage(const QImage *image, int high, int low);
 
