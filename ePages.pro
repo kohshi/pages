@@ -31,10 +31,10 @@ FORMS    += ePages.ui \
     AnalysisDialog.ui \
     InspectorDialog.ui
 
-macx: LIBS += -Lexternal/quazip/release/MacOS/quazip.framework/Contents -Lexternal/qwt/release/MacOS/qwt.framework/Contents -lquazip -lqwt
+macx: LIBS += -Lexternal/quazip/MacOS/release/quazip.framework/Contents -Lexternal/qwt/MacOS/release/qwt.framework/Contents -lquazip -lqwt
 macx: ICON = ePages.icns
 
 INCLUDEPATH += /Developer/qt/quazip/include
 INCLUDEPATH += /usr/local/qwt-6.0.2/include
-DEPENDPATH += external/quazip/release/MacOS/quazip.framework/Contents
-DEPTHDPATH += external/qwt/release/MacOS/qwt.framwork/Contents
+DEPENDPATH += external/quazip/MacOS/release/quazip.framework/Contents
+DEPTHDPATH += external/qwt/MacOS/release/qwt.framwork/Contents

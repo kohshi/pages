@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -92,8 +92,8 @@
       <PreprocessorDefinitions>_WINDOWS;UNICODE;WIN32;QT_LARGEFILE_SUPPORT;QT_DLL;QT_XML_LIB;QT_GUI_LIB;QT_CORE_LIB;QT_HAVE_MMX;QT_HAVE_3DNOW;QT_HAVE_SSE;QT_HAVE_MMXEXT;QT_HAVE_SSE2;QT_THREAD_SUPPORT;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <PostBuildEvent>
-      <Command>xcopy /Y "external\qwt\debug\Win32\qwtd.dll" $(ConfigurationName)\
-xcopy /Y "external\quazip\debug\Win32\quazip.dll" $(ConfigurationName)\</Command>
+      <Command>xcopy /Y "external\qwt\Win32\debug\qwtd.dll" $(ConfigurationName)\
+xcopy /Y "external\quazip\Win32\debug\quazip.dll" $(ConfigurationName)\</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -137,8 +137,8 @@ xcopy /Y "external\quazip\debug\Win32\quazip.dll" $(ConfigurationName)\</Command
       <PreprocessorDefinitions>_WINDOWS;UNICODE;WIN32;QT_LARGEFILE_SUPPORT;QT_DLL;QT_NO_DEBUG;QT_XML_LIB;QT_GUI_LIB;QT_CORE_LIB;QT_HAVE_MMX;QT_HAVE_3DNOW;QT_HAVE_SSE;QT_HAVE_MMXEXT;QT_HAVE_SSE2;QT_THREAD_SUPPORT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <PostBuildEvent>
-      <Command>xcopy /Y "external\qwt\release\Win32\qwt.dll" $(ConfigurationName)\
-xcopy /Y "external\quazip\release\Win32\quazip.dll" $(ConfigurationName)\</Command>
+      <Command>xcopy /Y "external\qwt\Win32\release\qwt.dll" $(ConfigurationName)\
+xcopy /Y "external\quazip\Win32\release\quazip.dll" $(ConfigurationName)\</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
