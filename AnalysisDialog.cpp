@@ -48,6 +48,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
+    connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
 
     setWindowFlags(Qt::WindowStaysOnTopHint | windowFlags());
 }
@@ -124,14 +125,20 @@ int AnalysisDialog::levelLow()const{
 int AnalysisDialog::levelHigh()const{
     return ui.sliderHigh->value();
 }
+double AnalysisDialog::rotate()const{
+    return ui.rotateSpinBox->value();
+}
 
 void AnalysisDialog::changeLevelHigh(){
     changeSpinBoxHigh(ui.sliderHigh->value());
-    emit levelChanged();
+    emit changed();
 }
 void AnalysisDialog::changeLevelLow(){
     changeSpinBoxLow(ui.sliderLow->value());
-    emit levelChanged();
+    emit changed();
+}
+void AnalysisDialog::changeRotate(){
+    emit changed();
 }
 
 void AnalysisDialog::changeFromToComboBox(int state){

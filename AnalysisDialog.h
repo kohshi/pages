@@ -26,16 +26,18 @@ public:
     void analyze(const QImage &image);
     int levelLow()const;
     int levelHigh()const;
+    double rotate()const;
 
     void setLevelHigh(int value);
     void setLevelLow(int value);
+    void setRotate(double rotate);
 
     bool    applyThisOtherFiles()const;
     QString fromFileName()const;
     QString toFileName()const;
 
 signals:
-    void levelChanged();
+    void changed();
     void closed();
 
 protected:
@@ -48,6 +50,7 @@ private slots:
     void changeSliderPositionLow();
     void changeLevelHigh();
     void changeLevelLow();
+    void changeRotate();
 
     void changeFromToComboBox(int state);
     void changeFromComboBox(int toIndex);
@@ -67,6 +70,9 @@ inline void AnalysisDialog::setLevelHigh(int value){
 inline void AnalysisDialog::setLevelLow(int value){
     ui.sliderLow->setSliderPosition(value);
     ui.spinBoxLow->setValue(value);
+}
+inline void AnalysisDialog::setRotate(double rotate){
+    ui.rotateSpinBox->setValue(rotate);
 }
 
 #endif // ANALYSISDIALOG_H

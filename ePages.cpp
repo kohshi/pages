@@ -25,6 +25,7 @@
 #include <QCloseEvent>
 #include <QSettings>
 #include <QBuffer>
+#include <QMatrix>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
 
@@ -186,10 +187,12 @@ void ePages::openXmlFile(QString xmlFileName){
         QString sourceFileName = page.elementsByTagName("src").at(0).toElement().text();
         int levelHigh = page.attribute("levelHigh", "255").toInt();
         int levelLow =  page.attribute("levelLow", "0").toInt();
+        double rotate = page.attribute("rotate", "0.0").toDouble();
         for(int j = 0; j < mPages.size(); j++){
             if(sourceFileName == mPages[j].fileName()){
                 mPages[j].setLevelHigh(levelHigh);
                 mPages[j].setLevelLow(levelLow);
+                mPages[j].setRotate(rotate);
                 if(j == 0) setMainLabel(mPages[0]);
                 break;
             }
@@ -223,7 +226,7 @@ void ePages::openFileDialog(){
 void ePages::openAnalysisDialog(){
     if(mpAnalysisDialog == 0){
         mpAnalysisDialog = new AnalysisDialog(this);
-        connect(mpAnalysisDialog, SIGNAL(levelChanged()), this, SLOT(previewMainLabel()));
+        connect(mpAnalysisDialog, SIGNAL(changed()), this, SLOT(previewMainLabel()));
         connect(mpAnalysisDialog, SIGNAL(accepted()), this, SLOT(acceptPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(rejected()), this, SLOT(rejectPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(closed()),   this, SLOT(rejectPagePreference()));
@@ -234,6 +237,7 @@ void ePages::openAnalysisDialog(){
         QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
+        mpAnalysisDialog->setRotate(mpMainPage->rotate());
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
         mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
@@ -303,7 +307,7 @@ void ePages::exportPagesAsJpg(QString dirName){
     progressDialog.show();
 
     for(int i = 0; i < mPages.size(); i++){
-        QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
+        QImage image = mPages[i].editedImage();
         QFileInfo fileInfo(mPages[i].fileName());
         QString outputFileName = dirName + "/" + fileInfo.fileName();
         image.save(outputFileName, 0, -1);
@@ -332,7 +336,7 @@ void ePages::exportPagesAsZip(QString fileName){
     for(int i = 0; i < mPages.size(); i++){
         file.open(QIODevice::WriteOnly, QuaZipNewInfo(fileInfo.baseName() + "/" + mPages[i].fileName()));
 
-        QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
+        QImage image = mPages[i].editedImage();
 
         QByteArray array;
         QBuffer buffer(&array);
@@ -385,6 +389,7 @@ void ePages::saveXmlFile(QString fileName){
         writer.writeStartElement("page");
         writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
         writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
+        writer.writeAttribute("rotate",  QString::number(mPages[i].rotate()));
         writer.writeTextElement("src", mPages[i].fileName());
         writer.writeEndElement();//page
     }
@@ -433,7 +438,7 @@ void ePages::changeMainLabel(){
 }
 
 void ePages::setMainLabel(Page &page){
-    QImage image = convertImage(page.image(), page.levelHigh(), page.levelLow());
+    QImage image = page.editedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
     ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
@@ -448,6 +453,7 @@ void ePages::setMainLabel(Page &page){
     if(ui->actionAnalysis->isChecked()){
         mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
         mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
+        mpAnalysisDialog->setRotate(mpMainPage->rotate());
         mpAnalysisDialog->analyze(*mpMainPage->image());
     }
 
@@ -459,9 +465,12 @@ void ePages::setMainLabel(Page &page){
 void ePages::previewMainLabel(){
     if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) return;
 
-    int high =   mpAnalysisDialog->levelHigh();
-    int low =    mpAnalysisDialog->levelLow();
-    QImage image = convertImage(mpMainPage->image(), high, low);
+    int high = mpAnalysisDialog->levelHigh();
+    int low = mpAnalysisDialog->levelLow();
+    double rotate = mpAnalysisDialog->rotate();
+    QMatrix m;
+    m.rotate(rotate);
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, m);
 
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
@@ -470,6 +479,7 @@ void ePages::previewMainLabel(){
 void ePages::acceptPagePreference(){
     mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
     mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
+    mpMainPage->setRotate(mpAnalysisDialog->rotate());
 
     if(mpAnalysisDialog->applyThisOtherFiles()){
         QList<Page>::Iterator it;
@@ -487,6 +497,7 @@ void ePages::acceptPagePreference(){
             for(it = from; it <= to; it++){
                 it->setLevelHigh(mpAnalysisDialog->levelHigh());
                 it->setLevelLow(mpAnalysisDialog->levelLow());
+                it->setRotate(mpAnalysisDialog->rotate());
             }
         }
     }
@@ -501,7 +512,7 @@ void ePages::acceptPagePreference(){
 }
 
 void ePages::rejectPagePreference(){
-    QImage image = convertImage(mpMainPage->image(), mpMainPage->levelHigh(), mpMainPage->levelLow());
+    QImage image = mpMainPage->editedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
 
@@ -519,35 +530,6 @@ void ePages::closeInspectorDialog(){
 void ePages::oneByOnePixelMapping(){
     double scale = ui->mainGraphicsView->currentScale();
     ui->mainGraphicsView->scale(1.0 / scale, 1.0 / scale);
-}
-
-
-QImage ePages::convertImage(const QImage *srcImage, int high, int low){
-
-    QImage image(srcImage->size(), QImage::Format_RGB32);
-
-    for(int j = 0; j < image.height(); j++){
-        for(int i = 0; i < image.width(); i++){
-            QRgb rgb = srcImage->pixel(i, j);
-            double y =  0.299 * qRed(rgb) + 0.587 * qGreen(rgb) + 0.114 * qBlue(rgb);
-            double u = -0.169 * qRed(rgb) - 0.331 * qGreen(rgb) + 0.500 * qBlue(rgb);
-            double v =  0.500 * qRed(rgb) - 0.419 * qGreen(rgb) - 0.081 * qBlue(rgb);
-
-            if(y < low){
-                y = 0.0;
-            } else if (high <= y){
-                y = 255.0;
-            } else {
-                y = 255.0 * y / (double)(high - low) - 255.0 * low / (double)(high - low);
-            }
-
-            int r = qBound(0, (int)(1.000 * y             + 1.402 * v + 0.5), 255);
-            int g = qBound(0, (int)(1.000 * y - 0.344 * u - 0.714 * v      ), 255);
-            int b = qBound(0, (int)(1.000 * y + 1.772 * u                  ), 255);
-            image.setPixel(i, j, qRgb(r, g, b));
-        }
-    }
-    return image;
 }
 
 void ePages::keyPressEvent(QKeyEvent *event){
