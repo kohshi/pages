@@ -39,7 +39,7 @@ protected:
 private slots:
     // File
     void openFileDialog();
-    void exportFiles();
+    void exportPages();
     void save();
     void saveAs();
 
@@ -61,6 +61,10 @@ private slots:
 private:
     void openFile(QString fileName);
     void openXmlFile(QString fileName);
+
+    void exportPagesAsJpg(QString dirName);
+    void exportPagesAsZip(QString fileName);
+
     void saveXmlFile(QString fileName);
 
     void updateActions();

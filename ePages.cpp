@@ -24,6 +24,7 @@
 #include <QGraphicsPixmapItem>
 #include <QCloseEvent>
 #include <QSettings>
+#include <QBuffer>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
 
@@ -49,7 +50,7 @@ ePages::ePages(QWidget *parent) :
 
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
-    connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportFiles()));
+    connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportPages()));
     connect(ui->actionSave,   SIGNAL(triggered()), this, SLOT(save()));
     connect(ui->actionSaveAs, SIGNAL(triggered()), this, SLOT(saveAs()));
 
@@ -262,16 +263,41 @@ void ePages::openInspectorDialog(){
     updateActions();
 }
 
-
-void ePages::exportFiles(){
+void ePages::exportPages(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
-    QString exportDir = QFileDialog::getExistingDirectory(this, tr("Export Directory"), lastExportDir);
+
+    QFileDialog fileDialog(this, "Choose export directory or zip file", lastExportDir);
+    //FIXME: Following 2 lines are added to choose both directory and file in dialog on Mac.
+    //       http://www.qtcentre.org/threads/34226-QFileDialog-select-multiple-directories?p=220108#post220108
+    fileDialog.setFileMode(QFileDialog::DirectoryOnly);
+    fileDialog.setOption(QFileDialog::DontUseNativeDialog, true);
+    QString exportTarget;
+     if(fileDialog.exec()){
+         exportTarget = fileDialog.selectedFiles()[0];
+     } else {
+         return;
+     }
+
+    QFileInfo fileInfo(exportTarget);
+
+    if(fileInfo.isDir()){
+        exportPagesAsJpg(exportTarget);
+        lastExportDir = fileInfo.absolutePath();
+    } else if(fileInfo.suffix() == "zip"){
+        exportPagesAsZip(exportTarget);
+        lastExportDir = fileInfo.absoluteDir().absolutePath();
+    }
+
+    settings.setValue("lastExportDir", lastExportDir);
+}
+
+void ePages::exportPagesAsJpg(QString dirName){
 
     QProgressDialog progressDialog(this);
     progressDialog.setRange(0, mPages.size());
-    progressDialog.setLabelText("Export to" + exportDir);
+    progressDialog.setLabelText("Export to" + dirName);
     progressDialog.setAutoClose(true);
     progressDialog.setWindowModality(Qt::WindowModal);
     progressDialog.show();
@@ -279,16 +305,49 @@ void ePages::exportFiles(){
     for(int i = 0; i < mPages.size(); i++){
         QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
         QFileInfo fileInfo(mPages[i].fileName());
-        QString outputFileName = exportDir + "/" + fileInfo.fileName();
+        QString outputFileName = dirName + "/" + fileInfo.fileName();
         image.save(outputFileName, 0, -1);
         progressDialog.setValue(i);
         if(progressDialog.wasCanceled()){
             break;
         }
     }
+}
 
-    QFileInfo fileInfo(exportDir);
-    settings.setValue("lastExportDir", fileInfo.absolutePath());
+void ePages::exportPagesAsZip(QString fileName){
+
+    QuaZip zipfile(fileName);
+    zipfile.setFileNameCodec("UTF-8");
+    zipfile.open(QuaZip::mdCreate);
+    QuaZipFile file(&zipfile);
+    QFileInfo fileInfo(fileName);
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, mPages.size());
+    progressDialog.setLabelText("Export to" + fileName);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    for(int i = 0; i < mPages.size(); i++){
+        file.open(QIODevice::WriteOnly, QuaZipNewInfo(fileInfo.baseName() + "/" + mPages[i].fileName()));
+
+        QImage image = convertImage(mPages[i].image(), mPages[i].levelHigh(), mPages[i].levelLow());
+
+        QByteArray array;
+        QBuffer buffer(&array);
+        image.save(&buffer, "JPEG");
+
+        file.write(array);
+        file.close();
+
+        progressDialog.setValue(i);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
+    }
+
+    zipfile.close();
 }
 
 void ePages::save(){
