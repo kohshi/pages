@@ -3,6 +3,7 @@
 
 #include <QString>
 #include <QImage>
+#include <QMatrix>
 
 class PageLabel;
 
@@ -13,6 +14,7 @@ public:
 
     void setLevelHigh(int levelHigh);
     void setLevelLow(int levelLow);
+    void setRotate(double rotate);
 
     void setFileName(QString fileName);
     void setImage(QImage image);
@@ -20,15 +22,21 @@ public:
 
     int levelHigh()const;
     int levelLow()const;
+    double rotate()const;
 
     QString fileName()const;
     const QImage *image()const;
+    QImage editedImage();
+
     PageLabel       *pageLabel();
     const PageLabel *pageLabel()const;
+
+    static QImage convertImage(const QImage *srcImage, int high, int low, QMatrix mat);
 
 private:
     int mLevelHigh;
     int mLevelLow;
+    double mRotate;
 
     QString mFileName;
 
@@ -42,6 +50,10 @@ inline void Page::setLevelHigh(int levelHigh){
 inline void Page::setLevelLow(int levelLow){
     mLevelLow = levelLow;
 }
+inline void Page::setRotate(double rotate){
+    mRotate = rotate;
+}
+
 inline void Page::setFileName(QString fileName){
     mFileName = fileName;
 }
@@ -51,6 +63,9 @@ inline int Page::levelHigh()const{
 }
 inline int Page::levelLow()const{
     return mLevelLow;
+}
+inline double Page::rotate()const{
+    return mRotate;
 }
 inline QString Page::fileName()const{
     return mFileName;
