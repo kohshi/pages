@@ -55,9 +55,14 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
 AnalysisDialog::~AnalysisDialog()
 {
+    if(mpHistogram) delete mpHistogram;
 }
 
 void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
+    ui.fromComboBox->clear();
+    ui.toComboBox->clear();
+    ui.applyThisCheckBox->setChecked(false);
+
     for(int i = 0; i < pages.size(); i++){
         QFileInfo file(pages[i].fileName());
         ui.fromComboBox->addItem(file.fileName());
