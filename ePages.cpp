@@ -308,6 +308,16 @@ void ePages::exportPagesAsJpg(QString dirName){
 
     for(int i = 0; i < mPages.size(); i++){
         QImage image = mPages[i].editedImage();
+
+        // fill white transparent pixels
+        for(int j = 0; j < image.height(); j++){
+            for(int k = 0; k < image.width(); k++){
+                if(qAlpha(image.pixel(k, j)) < 255){
+                    image.setPixel(k, j, qRgb(255, 255, 255));
+                }
+            }
+        }
+
         QFileInfo fileInfo(mPages[i].fileName());
         QString outputFileName = dirName + "/" + fileInfo.fileName();
         image.save(outputFileName, 0, -1);
