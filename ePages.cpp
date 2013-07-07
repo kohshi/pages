@@ -51,7 +51,8 @@ ePages::ePages(QWidget *parent) :
 
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
-    connect(ui->actionExport, SIGNAL(triggered()), this, SLOT(exportPages()));
+    connect(ui->actionExportJpg, SIGNAL(triggered()), this, SLOT(openExportDirDialog()));
+    connect(ui->actionExportZip, SIGNAL(triggered()), this, SLOT(openExportFileDialog()));
     connect(ui->actionSave,   SIGNAL(triggered()), this, SLOT(save()));
     connect(ui->actionSaveAs, SIGNAL(triggered()), this, SLOT(saveAs()));
 
@@ -267,33 +268,25 @@ void ePages::openInspectorDialog(){
     updateActions();
 }
 
-void ePages::exportPages(){
+void ePages::openExportDirDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
-
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
-    QFileDialog fileDialog(this, "Choose export directory or zip file", lastExportDir);
-    //FIXME: Following 2 lines are added to choose both directory and file in dialog on Mac.
-    //       http://www.qtcentre.org/threads/34226-QFileDialog-select-multiple-directories?p=220108#post220108
-    fileDialog.setFileMode(QFileDialog::DirectoryOnly);
-    fileDialog.setOption(QFileDialog::DontUseNativeDialog, true);
-    QString exportTarget;
-     if(fileDialog.exec()){
-         exportTarget = fileDialog.selectedFiles()[0];
-     } else {
-         return;
-     }
+    QString exportDir = QFileDialog::getExistingDirectory(this, "Choose export directory", lastExportDir);
 
-    QFileInfo fileInfo(exportTarget);
+    exportPagesAsJpg(exportDir);
+    lastExportDir = QFileInfo(exportDir).absolutePath();
+    settings.setValue("lastExportDir", lastExportDir);
+}
 
-    if(fileInfo.isDir()){
-        exportPagesAsJpg(exportTarget);
-        lastExportDir = fileInfo.absolutePath();
-    } else if(fileInfo.suffix() == "zip"){
-        exportPagesAsZip(exportTarget);
-        lastExportDir = fileInfo.absoluteDir().absolutePath();
-    }
+void ePages::openExportFileDialog(){
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
+    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip file", lastExportDir);
+
+    exportPagesAsZip(exportFile);
+    lastExportDir = QFileInfo(exportFile).absolutePath();
     settings.setValue("lastExportDir", lastExportDir);
 }
 

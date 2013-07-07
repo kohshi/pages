@@ -39,7 +39,8 @@ protected:
 private slots:
     // File
     void openFileDialog();
-    void exportPages();
+    void openExportDirDialog();
+    void openExportFileDialog();
     void save();
     void saveAs();
 
