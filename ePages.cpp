@@ -487,6 +487,7 @@ void ePages::acceptPagePreference(){
     if(mpAnalysisDialog->applyThisOtherFiles()){
         QList<Page>::Iterator it;
         QList<Page>::Iterator from, to;
+        enum EvenOdd evenOdd = mpAnalysisDialog->filterPage();
 
         for(it = mPages.begin(); it != mPages.end(); it++){
             if(mpAnalysisDialog->fromFileName() == it->fileName()){
@@ -497,10 +498,35 @@ void ePages::acceptPagePreference(){
             }
         }
         if(from <= to){
-            for(it = from; it <= to; it++){
-                it->setLevelHigh(mpAnalysisDialog->levelHigh());
-                it->setLevelLow(mpAnalysisDialog->levelLow());
-                it->setRotate(mpAnalysisDialog->rotate());
+            switch(evenOdd){
+            case All:
+            default:
+                for(it = from; it <= to; it++){
+                    it->setLevelHigh(mpAnalysisDialog->levelHigh());
+                    it->setLevelLow(mpAnalysisDialog->levelLow());
+                    it->setRotate(mpAnalysisDialog->rotate());
+                }
+                break;
+            case Even:
+                for(it = from; it <= to; it++){
+                    int pageNum = it - mPages.begin() + 1;// pageNum is 1 origin
+                    if(pageNum % 2 == 0){
+                        it->setLevelHigh(mpAnalysisDialog->levelHigh());
+                        it->setLevelLow(mpAnalysisDialog->levelLow());
+                        it->setRotate(mpAnalysisDialog->rotate());
+                    }
+                }
+                break;
+            case Odd:
+                for(it = from; it <= to; it++){
+                    int pageNum = it - mPages.begin() + 1;// pageNum is 1 origin
+                    if(pageNum % 2 == 1){
+                        it->setLevelHigh(mpAnalysisDialog->levelHigh());
+                        it->setLevelLow(mpAnalysisDialog->levelLow());
+                        it->setRotate(mpAnalysisDialog->rotate());
+                    }
+                }
+                break;
             }
         }
     }
