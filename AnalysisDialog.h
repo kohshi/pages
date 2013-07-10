@@ -11,6 +11,12 @@
 
 #include "ui_AnalysisDialog.h"
 
+enum EvenOdd{
+    All,
+    Even,
+    Odd
+};
+
 class Histogram;
 class QwtPlot;
 
@@ -27,6 +33,7 @@ public:
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
+    enum EvenOdd filterPage()const;
 
     void setLevelHigh(int value);
     void setLevelLow(int value);

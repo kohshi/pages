@@ -62,6 +62,8 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     ui.fromComboBox->clear();
     ui.toComboBox->clear();
     ui.applyThisCheckBox->setChecked(false);
+    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
+    ui.filterPage->setCurrentIndex(0);
 
     for(int i = 0; i < pages.size(); i++){
         QFileInfo file(pages[i].fileName());
@@ -134,6 +136,11 @@ double AnalysisDialog::rotate()const{
     return ui.rotateSpinBox->value();
 }
 
+enum EvenOdd AnalysisDialog::filterPage()const{
+    enum EvenOdd filterPages[] = { All, Even, Odd };
+    return filterPages[ui.filterPage->currentIndex()];
+}
+
 void AnalysisDialog::changeLevelHigh(){
     changeSpinBoxHigh(ui.sliderHigh->value());
     emit changed();
@@ -147,6 +154,7 @@ void AnalysisDialog::changeRotate(){
 }
 
 void AnalysisDialog::changeFromToComboBox(int state){
+    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
 }
