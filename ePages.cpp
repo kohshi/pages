@@ -108,7 +108,6 @@ void ePages::openFile(QString fileName){
     progressDialog.show();
 
     bool isFirstPicture = true;
-    bool b;
     for(int i = 0, b = zipFile.goToFirstFile(); b; i++, b = zipFile.goToNextFile()){
         file.open(QIODevice::ReadOnly);
         if(!file.isOpen()) continue;
@@ -207,9 +206,9 @@ void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.xml)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml)"));
     QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix=="zip"){
+    if(suffix == "zip" || suffix == "cbz"){
         openFile(fileName);
         mZipFileName = fileName;
     } else if(suffix == "xml"){
@@ -341,6 +340,15 @@ void ePages::exportPagesAsZip(QString fileName){
 
         QImage image = mPages[i].editedImage();
 
+        // fill white transparent pixels
+        for(int j = 0; j < image.height(); j++){
+            for(int k = 0; k < image.width(); k++){
+                if(qAlpha(image.pixel(k, j)) < 255){
+                    image.setPixel(k, j, qRgb(255, 255, 255));
+                }
+            }
+        }
+
         QByteArray array;
         QBuffer buffer(&array);
         image.save(&buffer, "JPEG");
@@ -411,7 +419,7 @@ void ePages::dropEvent(QDropEvent *event){
     QUrl url = event->mimeData()->urls()[0];
     QString fileName = url.toLocalFile();
     QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix=="zip"){
+    if(suffix == "zip" || suffix == "cbz"){
         openFile(fileName);
         mZipFileName = fileName;
     } else if(suffix == "xml"){
