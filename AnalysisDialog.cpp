@@ -11,6 +11,7 @@
 #include <QSlider>
 #include <QCloseEvent>
 #include <QFileInfo>
+#include <QPushButton>
 
 class Histogram: public QwtPlotHistogram
 {
@@ -29,6 +30,8 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpPlot =      new QwtPlot(this);
     mpPlot->setAutoReplot(true);
     mpHistogram = new Histogram("", Qt::black);
+
+    mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
 
     ui.sliderHigh->setRange(0, 255);
     ui.sliderLow->setRange(0, 255);
@@ -49,6 +52,8 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
+
+    connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
 
     setWindowFlags(Qt::WindowStaysOnTopHint | windowFlags());
 }
@@ -74,7 +79,7 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     ui.toComboBox->setCurrentIndex(pages.size()-1);
     ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
-    analyze(image);
+    mpApplyButton->setEnabled(false);
 }
 
 void AnalysisDialog::analyze(const QImage &image){
@@ -98,6 +103,7 @@ void AnalysisDialog::changeSpinBoxHigh(int value){
         ui.sliderLow->setSliderPosition(value);
         ui.spinBoxLow->setValue(value);
     }
+    mpApplyButton->setEnabled(true);
 }
 void AnalysisDialog::changeSpinBoxLow(int value){
     ui.spinBoxLow->setValue(value);
@@ -105,6 +111,7 @@ void AnalysisDialog::changeSpinBoxLow(int value){
         ui.sliderHigh->setSliderPosition(value);
         ui.spinBoxHigh->setValue(value);
     }
+    mpApplyButton->setEnabled(true);
 }
 
 
@@ -115,6 +122,7 @@ void AnalysisDialog::changeSliderPositionHigh(){
         ui.sliderLow->setSliderPosition(value);
         ui.spinBoxLow->setValue(value);
     }
+    mpApplyButton->setEnabled(true);
 }
 
 void AnalysisDialog::changeSliderPositionLow(){
@@ -124,6 +132,7 @@ void AnalysisDialog::changeSliderPositionLow(){
         ui.sliderHigh->setSliderPosition(value);
         ui.spinBoxHigh->setValue(value);
     }
+    mpApplyButton->setEnabled(true);
 }
 
 int AnalysisDialog::levelLow()const{
@@ -143,13 +152,16 @@ enum EvenOdd AnalysisDialog::filterPage()const{
 
 void AnalysisDialog::changeLevelHigh(){
     changeSpinBoxHigh(ui.sliderHigh->value());
+    mpApplyButton->setEnabled(true);
     emit changed();
 }
 void AnalysisDialog::changeLevelLow(){
     changeSpinBoxLow(ui.sliderLow->value());
+    mpApplyButton->setEnabled(true);
     emit changed();
 }
 void AnalysisDialog::changeRotate(){
+    mpApplyButton->setEnabled(true);
     emit changed();
 }
 
@@ -157,6 +169,7 @@ void AnalysisDialog::changeFromToComboBox(int state){
     ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
+    mpApplyButton->setEnabled(true);
 }
 
 void AnalysisDialog::closeEvent(QCloseEvent *event){
@@ -180,6 +193,7 @@ void AnalysisDialog::changeFromComboBox(int toIndex){
     if(fromIndex > toIndex){
         ui.fromComboBox->setCurrentIndex(toIndex);
     }
+    mpApplyButton->setEnabled(true);
 }
 
 void AnalysisDialog::changeToComboBox(int fromIndex){
@@ -187,8 +201,22 @@ void AnalysisDialog::changeToComboBox(int fromIndex){
     if(fromIndex > toIndex){
         ui.toComboBox->setCurrentIndex(fromIndex);
     }
+    mpApplyButton->setEnabled(true);
 }
 
+void AnalysisDialog::apply(){
+    mpApplyButton->setEnabled(false);
+    emit applied();
+}
+
+void AnalysisDialog::setPage(const Page &page){
+    setLevelHigh(page.levelHigh());
+    setLevelLow(page.levelLow());
+    setRotate(page.rotate());
+    analyze(*page.image());
+}
+
+/////
 
 Histogram::Histogram( const QString &title, const QColor &symbolColor ):
     QwtPlotHistogram( title )

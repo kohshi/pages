@@ -29,15 +29,12 @@ public:
     ~AnalysisDialog();
 
     void open(const QImage &image, const QList<Page> &pages);
-    void analyze(const QImage &image);
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
     enum EvenOdd filterPage()const;
 
-    void setLevelHigh(int value);
-    void setLevelLow(int value);
-    void setRotate(double rotate);
+    void setPage(const Page &page);
 
     bool    applyThisOtherFiles()const;
     QString fromFileName()const;
@@ -46,6 +43,7 @@ public:
 signals:
     void changed();
     void closed();
+    void applied();
 
 protected:
     virtual void closeEvent(QCloseEvent *);
@@ -63,8 +61,18 @@ private slots:
     void changeFromComboBox(int toIndex);
     void changeToComboBox(int fromIndex);
 
+    void apply();
+
+private:
+    void analyze(const QImage &image);
+
+    void setLevelHigh(int value);
+    void setLevelLow(int value);
+    void setRotate(double rotate);
+
 private:
     Ui::AnalysisDialogClass ui;
+    QPushButton *mpApplyButton;
 
     QwtPlot   *mpPlot;
     Histogram *mpHistogram;

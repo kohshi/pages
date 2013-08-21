@@ -228,8 +228,9 @@ void ePages::openFileDialog(){
 void ePages::openAnalysisDialog(){
     if(mpAnalysisDialog == 0){
         mpAnalysisDialog = new AnalysisDialog(this);
-        connect(mpAnalysisDialog, SIGNAL(changed()), this, SLOT(previewMainLabel()));
+        connect(mpAnalysisDialog, SIGNAL(changed()), this, SLOT(previewPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(accepted()), this, SLOT(acceptPagePreference()));
+        connect(mpAnalysisDialog, SIGNAL(applied()), this, SLOT(applyPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(rejected()), this, SLOT(rejectPagePreference()));
         connect(mpAnalysisDialog, SIGNAL(closed()),   this, SLOT(rejectPagePreference()));
     }
@@ -237,14 +238,12 @@ void ePages::openAnalysisDialog(){
     if(ui->actionAnalysis->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
-        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
-        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-        mpAnalysisDialog->setRotate(mpMainPage->rotate());
+        mpAnalysisDialog->setPage(*mpMainPage);
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
         mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
     } else {
-        mpAnalysisDialog->hide();
+        mpAnalysisDialog->close();
     }
 
     updateActions();
@@ -464,10 +463,7 @@ void ePages::setMainLabel(Page &page){
     mpMainPage->pageLabel()->setLineWidth(3);
 
     if(ui->actionAnalysis->isChecked()){
-        mpAnalysisDialog->setLevelHigh(mpMainPage->levelHigh());
-        mpAnalysisDialog->setLevelLow(mpMainPage->levelLow());
-        mpAnalysisDialog->setRotate(mpMainPage->rotate());
-        mpAnalysisDialog->analyze(*mpMainPage->image());
+        mpAnalysisDialog->setPage(*mpMainPage);
     }
 
     if(ui->actionInspector->isChecked()){
@@ -475,7 +471,7 @@ void ePages::setMainLabel(Page &page){
     }
 }
 
-void ePages::previewMainLabel(){
+void ePages::previewPagePreference(){
     if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) return;
 
     int high = mpAnalysisDialog->levelHigh();
@@ -490,6 +486,14 @@ void ePages::previewMainLabel(){
 }
 
 void ePages::acceptPagePreference(){
+    applyPagePreference();
+
+    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
+    settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
+    ui->actionAnalysis->setChecked(false);
+}
+
+void ePages::applyPagePreference(){
     mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
     mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
     mpMainPage->setRotate(mpAnalysisDialog->rotate());
@@ -544,11 +548,8 @@ void ePages::acceptPagePreference(){
     if(!mXmlFileName.isEmpty()){
         setWindowTitle("ePages [" + mXmlFileName + "*]");
     }
-
-    QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
-    settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
-    ui->actionAnalysis->setChecked(false);
 }
+
 
 void ePages::rejectPagePreference(){
     QImage image = mpMainPage->editedImage();
