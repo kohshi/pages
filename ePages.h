@@ -49,9 +49,10 @@ private slots:
     void openInspectorDialog();
 
     void changeMainLabel();
-    void previewMainLabel();
+    void previewPagePreference();
 
     void acceptPagePreference();
+    void applyPagePreference();
     void rejectPagePreference();
 
     void closeInspectorDialog();
