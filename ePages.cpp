@@ -31,6 +31,7 @@
 
 #include <QDebug>
 
+const double ePages::FIT_TO_WINDOW_MARGIN_FACTOR = 0.9;
 
 ePages::ePages(QWidget *parent) :
     QMainWindow(parent),
@@ -61,7 +62,8 @@ ePages::ePages(QWidget *parent) :
     connect(ui->actionInspector, SIGNAL(triggered()), this, SLOT(openInspectorDialog()));
 
     // View actions
-    connect(ui->actionOneByOnePixelMapping, SIGNAL(triggered()), this, SLOT(oneByOnePixelMapping()));
+    connect(ui->actionOneByOnePixelView, SIGNAL(triggered()), this, SLOT(oneByOnePixelView()));
+    connect(ui->actionFitToWindow, SIGNAL(triggered()), this, SLOT(fitToWindow()));
 
     setAcceptDrops(true);
 
@@ -142,9 +144,9 @@ void ePages::openFile(QString fileName){
 
         if(isFirstPicture){
             // setup initial main view scale
-            double marginFactor = 0.9;
-            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * marginFactor;
-            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * marginFactor;
+
+            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
             double initialScale =  qMin(scaleHorizontal, scaleVertical);
             double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
             ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
@@ -564,9 +566,19 @@ void ePages::closeInspectorDialog(){
     ui->actionInspector->setChecked(false);
 }
 
-void ePages::oneByOnePixelMapping(){
+void ePages::oneByOnePixelView(){
     double scale = ui->mainGraphicsView->currentScale();
     ui->mainGraphicsView->scale(1.0 / scale, 1.0 / scale);
+}
+
+void ePages::fitToWindow(){
+    QPixmap pixmap = QPixmap::fromImage(*mpMainPage->image());
+
+    double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    double scaleToFit =  qMin(scaleHorizontal, scaleVertical);
+    double scaleFactor = scaleToFit / ui->mainGraphicsView->currentScale();
+    ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
 }
 
 void ePages::keyPressEvent(QKeyEvent *event){
