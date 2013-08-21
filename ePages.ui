@@ -163,7 +163,8 @@
     <property name="title">
      <string>View</string>
     </property>
-    <addaction name="actionOneByOnePixelMapping"/>
+    <addaction name="actionOneByOnePixelView"/>
+    <addaction name="actionFitToWindow"/>
    </widget>
    <addaction name="menuFile"/>
    <addaction name="menuEdit"/>
@@ -198,7 +199,7 @@
     <string>Export Jpg</string>
    </property>
   </action>
-  <action name="actionOneByOnePixelMapping">
+  <action name="actionOneByOnePixelView">
    <property name="text">
     <string>1:1 Pixel Mapping</string>
    </property>
@@ -230,6 +231,11 @@
   <action name="actionExportZip">
    <property name="text">
     <string>Export Zip</string>
+   </property>
+  </action>
+  <action name="actionFitToWindow">
+   <property name="text">
+    <string>Fit to  Window</string>
    </property>
   </action>
  </widget>

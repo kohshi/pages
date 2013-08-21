@@ -57,7 +57,8 @@ private slots:
     void closeInspectorDialog();
 
     // View
-    void oneByOnePixelMapping();
+    void oneByOnePixelView();
+    void fitToWindow();
 
 private:
     void openFile(QString fileName);
@@ -89,6 +90,8 @@ private:
 
     AnalysisDialog *mpAnalysisDialog;
     InspectorDialog *mpInspectorDialog;
+
+    static const double FIT_TO_WINDOW_MARGIN_FACTOR;
 };
 
 #endif // EPAGES_H
