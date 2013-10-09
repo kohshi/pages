@@ -5,10 +5,17 @@
 #include <QToolTip>
 #include <QPalette>
 
+#include <QSwipeGesture>
+#include <QPanGesture>
+#include <QPinchGesture>
+
 #include <QDebug>
 
 MainGraphicsView::MainGraphicsView(QWidget * parent) : QGraphicsView(parent)
 {
+    grabGesture(Qt::PanGesture);
+    grabGesture(Qt::PinchGesture);
+    grabGesture(Qt::SwipeGesture);
 }
 
 
@@ -23,7 +30,18 @@ void MainGraphicsView::dropEvent(QDropEvent *event){
 void MainGraphicsView::wheelEvent(QWheelEvent* event) {
 
     if(!(event->modifiers() & Qt::ControlModifier)){
+        //Get the position of the mouse before scaling, in scene coords
+        QPointF pointBeforeScroll(mapToScene(event->pos()));
+
         QGraphicsView::wheelEvent(event);// scroll
+
+        //Get the position after scaling, in scene coords
+        QPointF pointAfterScroll(mapToScene(event->pos()));
+
+        //Get the offset of how the screen moved
+        QPointF offset = pointBeforeScroll - pointAfterScroll;
+
+        mCurrentCenterPoint -= offset;
         return;
     }
 
@@ -163,4 +181,60 @@ double MainGraphicsView::currentScale()const{
 
 void MainGraphicsView::keyPressEvent(QKeyEvent *event){
     event->ignore();
+}
+
+bool MainGraphicsView::event(QEvent *event){
+    if (event->type() == QEvent::Gesture){
+
+        QGestureEvent *gestureEvent = static_cast<QGestureEvent*>(event);
+        if (QGesture *gesture = gestureEvent->gesture(Qt::SwipeGesture)){
+            qDebug() << "Swipe Gesture";
+            QSwipeGesture *swipe = static_cast<QSwipeGesture*>(gesture);
+        }
+        else if (QGesture *gesture = gestureEvent->gesture(Qt::PanGesture)){
+            qDebug() << "Pan Gesture";
+             //panTriggered(static_cast<QPanGesture *>(pan));
+        }
+        else if (QGesture *gesture = gestureEvent->gesture(Qt::PinchGesture)){
+            qDebug() << "Pinch Gesture";
+            {
+                QPinchGesture *pinch = static_cast<QPinchGesture*>(gesture);
+
+                QPinchGesture::ChangeFlags changeFlags = pinch->changeFlags();
+                if (changeFlags & QPinchGesture::ScaleFactorChanged) {
+                    QPoint pos = pinch->centerPoint().toPoint();
+                    //Get the position of the mouse before scaling, in scene coords
+                    QPointF pointBeforeScale(mapToScene(pos));
+
+                    //Get the original screen centerpoint
+                    QPointF screenCenter = GetCenter(); //mCurrentCenterPoint; //(visRect.center());
+
+                    //Scale the view ie. do the zoom
+                    double scaleFactor = 1.025; //How fast we zoom
+                    //qDebug() << "my scaleFactor" << scaleFactor;
+                    if(pinch->scaleFactor() > 1.0) {
+                        //Zoom in
+                        scale(scaleFactor, scaleFactor);
+                    } else {
+                        //Zooming out
+                        scale(1.0 / scaleFactor, 1.0 / scaleFactor);
+                    }
+
+                    //Get the position after scaling, in scene coords
+                    QPointF pointAfterScale(mapToScene(pos));
+
+                    //Get the offset of how the screen moved
+                    QPointF offset = pointBeforeScale - pointAfterScale;
+
+                    //Adjust to the new center for correct zooming
+                    QPointF newCenter = screenCenter + offset;
+                    SetCenter(newCenter);
+
+                    //QToolTip::showText(mapToGlobal(.toPoint()), QString::number(currentScale()*100.0, 'f', 1) + "%");
+                }
+            }
+        }
+    }
+
+    QGraphicsView::event(event);
 }
