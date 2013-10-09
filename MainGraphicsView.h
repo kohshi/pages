@@ -10,6 +10,8 @@ public:
 
     double currentScale()const;
 
+    virtual bool event(QEvent *event);
+
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
     virtual void dropEvent(QDropEvent *event);
