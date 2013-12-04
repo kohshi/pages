@@ -285,6 +285,7 @@ void ePages::openExportFileDialog(){
 
     QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip file", lastExportDir);
 
+    if(QFileInfo(exportFile).suffix() != "zip") exportFile += ".zip";
     exportPagesAsZip(exportFile);
     lastExportDir = QFileInfo(exportFile).absolutePath();
     settings.setValue("lastExportDir", lastExportDir);
