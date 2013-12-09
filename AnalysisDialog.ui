@@ -43,6 +43,9 @@
    </property>
    <layout class="QVBoxLayout" name="centralLayout">
     <item>
+     <widget class="QCustomPlot" name="histogram" native="true"/>
+    </item>
+    <item>
      <layout class="QGridLayout" name="gridLayout">
       <item row="0" column="1">
        <widget class="QSlider" name="sliderHigh">
@@ -208,6 +211,14 @@
    </item>
   </widget>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>QCustomPlot</class>
+   <extends>QWidget</extends>
+   <header>qcustomplot.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections>
   <connection>
