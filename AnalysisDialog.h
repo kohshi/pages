@@ -61,7 +61,7 @@ private slots:
     void apply();
 
 private:
-    void analyze(const QImage &image);
+    void analyze(const QImage &image, bool axisAutoScale = true);
 
     void setLevelHigh(int value);
     void setLevelLow(int value);
@@ -70,6 +70,7 @@ private:
 private:
     Ui::AnalysisDialogClass ui;
     QPushButton *mpApplyButton;
+    const Page *mpCurrentPage;
 
     QCPBars *mpHistogramBars;
 };

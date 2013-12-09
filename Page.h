@@ -26,12 +26,12 @@ public:
 
     QString fileName()const;
     const QImage *image()const;
-    QImage editedImage();
+    QImage editedImage()const;
 
     PageLabel       *pageLabel();
     const PageLabel *pageLabel()const;
 
-    static QImage convertImage(const QImage *srcImage, int high, int low, QMatrix mat);
+    static QImage convertImage(const QImage *srcImage, int high, int low, double rotate);
 
 private:
     int mLevelHigh;
