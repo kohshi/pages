@@ -72,7 +72,15 @@ private:
     QPushButton *mpApplyButton;
     const Page *mpCurrentPage;
 
-    QCPBars *mpHistogramBars;
+    enum ColorHistogram{
+        Y = 0,
+        R = 1,
+        G = 2,
+        B = 3,
+        numColorHistogram,
+    };
+
+    QCPBars *mpHistogramBars[numColorHistogram];
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){

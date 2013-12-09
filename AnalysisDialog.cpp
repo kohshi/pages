@@ -6,16 +6,29 @@
 #include <QCloseEvent>
 #include <QFileInfo>
 #include <QPushButton>
+#include <QString>
 
 AnalysisDialog::AnalysisDialog(QWidget *parent) :
     QDialog(parent)
 {
     ui.setupUi(this);
 
-    mpHistogramBars = new QCPBars(ui.histogram->xAxis, ui.histogram->yAxis);
-    mpHistogramBars->setPen(QPen(Qt::gray));
-    mpHistogramBars->setBrush(QBrush(Qt::gray));
-    ui.histogram->addPlottable(mpHistogramBars);
+    QString chartNames[] = {"Y", "R", "G", "B"};
+    Qt::GlobalColor chartColors[] = {Qt::gray, Qt::red, Qt::green, Qt::blue};
+    for(int i = 0; i < numColorHistogram; i++){
+        mpHistogramBars[i] = new QCPBars(ui.histogram->xAxis, ui.histogram->yAxis);
+        mpHistogramBars[i]->setName(chartNames[i]);
+        mpHistogramBars[i]->setPen(QPen(chartColors[i]));
+        mpHistogramBars[i]->setBrush(QBrush(chartColors[i]));
+        ui.histogram->addPlottable(mpHistogramBars[i]);
+    }
+    ui.histogram->setAutoAddPlottableToLegend(true);
+    ui.histogram->legend->setVisible(true);
+    ui.histogram->legend->setSelectableParts(QCPLegend::spItems);
+    QFont selectedFont;
+    selectedFont.setBold(true);
+    ui.histogram->legend->setSelectedFont(selectedFont);
+
     mpCurrentPage = 0;
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
@@ -68,19 +81,29 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
 
 void AnalysisDialog::analyze(const QImage &image, bool axisAutoScale){
     QVector<double> keys(256);
-    QVector<double> samples(256);
+    QVector< QVector<double> > samples(numColorHistogram);
+
+    for(int i = 0; i < numColorHistogram; i++) samples[i].resize(256);
     for(int i = 0; i < keys.size(); i++){
         keys[i] = i;
-        samples[i] = 0;
+        samples[Y][i] = 0;
+        samples[R][i] = 0;
+        samples[G][i] = 0;
+        samples[B][i] = 0;
     }
-    for(int j = 0; j < image.height(); j++){
-        for(int i = 0; i < image.width(); i++){
+
+    QImage small = image.scaled(QSize(image.width()/4, image.height()/4), Qt::KeepAspectRatio);
+    for(int j = 0; j < small.height(); j++){
+        for(int i = 0; i < small.width(); i++){
             QRgb rgb = image.pixel(i, j);
             int y = qBound(0, (int)(0.299 * qRed(rgb) + 0.587 * qGreen(rgb) + 0.114 * qBlue(rgb) + 0.5), 255);
-            samples[y] += 1.0;
+            samples[Y][y] += 1.0;
+            samples[R][qRed(rgb)]   += 1.0;
+            samples[G][qGreen(rgb)] += 1.0;
+            samples[B][qBlue(rgb)]  += 1.0;
         }
     }
-    mpHistogramBars->setData(keys, samples);
+    for(int i = 0; i < numColorHistogram; i++) mpHistogramBars[i]->setData(keys, samples[i]);
     if(axisAutoScale) ui.histogram->rescaleAxes();
     ui.histogram->replot();
 }
