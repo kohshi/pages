@@ -477,10 +477,9 @@ void ePages::previewPagePreference(){
 
     int high = mpAnalysisDialog->levelHigh();
     int low = mpAnalysisDialog->levelLow();
-    double rotate = mpAnalysisDialog->rotate();
-    QMatrix m;
-    m.rotate(rotate);
-    QImage image = Page::convertImage(mpMainPage->image(), high, low, m);
+    double rot = mpAnalysisDialog->rotate();
+
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot);
 
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);

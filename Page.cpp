@@ -20,8 +20,8 @@ const QImage *Page::image()const{
     return &mImage;
 }
 
-QImage Page::editedImage(){
-    return convertImage(&mImage, mLevelHigh, mLevelLow, QMatrix().rotate(mRotate));
+QImage Page::editedImage()const{
+    return convertImage(&mImage, mLevelHigh, mLevelLow, mRotate);
 }
 
 const PageLabel *Page::pageLabel()const{
@@ -32,7 +32,9 @@ PageLabel *Page::pageLabel(){
     return mpPageLabel;
 }
 
-QImage Page::convertImage(const QImage *srcImage, int high, int low, QMatrix mat){
+QImage Page::convertImage(const QImage *srcImage, int high, int low, double rotate){
+
+    if(high == 255 && low == 0 && rotate == 0.0) return *srcImage;
 
     QImage image(srcImage->size(), QImage::Format_RGB32);
 
@@ -57,5 +59,6 @@ QImage Page::convertImage(const QImage *srcImage, int high, int low, QMatrix mat
             image.setPixel(i, j, qRgb(r, g, b));
         }
     }
-    return image.transformed(mat, Qt::SmoothTransformation);
+
+    return image.transformed(QMatrix().rotate(rotate), Qt::SmoothTransformation);
 }

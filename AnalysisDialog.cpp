@@ -16,6 +16,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpHistogramBars->setPen(QPen(Qt::gray));
     mpHistogramBars->setBrush(QBrush(Qt::gray));
     ui.histogram->addPlottable(mpHistogramBars);
+    mpCurrentPage = 0;
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
 
@@ -65,7 +66,7 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     mpApplyButton->setEnabled(false);
 }
 
-void AnalysisDialog::analyze(const QImage &image){
+void AnalysisDialog::analyze(const QImage &image, bool axisAutoScale){
     QVector<double> keys(256);
     QVector<double> samples(256);
     for(int i = 0; i < keys.size(); i++){
@@ -80,7 +81,7 @@ void AnalysisDialog::analyze(const QImage &image){
         }
     }
     mpHistogramBars->setData(keys, samples);
-    ui.histogram->rescaleAxes();
+    if(axisAutoScale) ui.histogram->rescaleAxes();
     ui.histogram->replot();
 }
 
@@ -141,15 +142,21 @@ void AnalysisDialog::changeLevelHigh(){
     changeSpinBoxHigh(ui.sliderHigh->value());
     mpApplyButton->setEnabled(true);
     emit changed();
+    bool autoAxisScale = false;
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
 }
 void AnalysisDialog::changeLevelLow(){
     changeSpinBoxLow(ui.sliderLow->value());
     mpApplyButton->setEnabled(true);
     emit changed();
+    bool autoAxisScale = false;
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
 }
 void AnalysisDialog::changeRotate(){
     mpApplyButton->setEnabled(true);
     emit changed();
+    bool autoAxisScale = false;
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
 }
 
 void AnalysisDialog::changeFromToComboBox(int state){
@@ -200,5 +207,6 @@ void AnalysisDialog::setPage(const Page &page){
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
-    analyze(*page.image());
+    analyze(page.editedImage());
+    mpCurrentPage = &page;
 }
