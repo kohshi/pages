@@ -29,6 +29,8 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     selectedFont.setBold(true);
     ui.histogram->legend->setSelectedFont(selectedFont);
 
+    connect(ui.histogram, SIGNAL(legendClick(QCPLegend*,QCPAbstractLegendItem*,QMouseEvent*)), this, SLOT(toggleVisibility(QCPLegend*,QCPAbstractLegendItem*,QMouseEvent*)));
+
     mpCurrentPage = 0;
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
@@ -224,6 +226,14 @@ void AnalysisDialog::changeToComboBox(int fromIndex){
 void AnalysisDialog::apply(){
     mpApplyButton->setEnabled(false);
     emit applied();
+}
+
+void AnalysisDialog::toggleVisibility(QCPLegend* legend,QCPAbstractLegendItem* item,QMouseEvent* event){
+    if(!item) return;
+    QCPPlottableLegendItem *plItem = qobject_cast<QCPPlottableLegendItem*>(item);
+    if(!plItem) return;
+
+    plItem->plottable()->setVisible(!plItem->plottable()->visible());
 }
 
 void AnalysisDialog::setPage(const Page &page){

@@ -60,6 +60,8 @@ private slots:
 
     void apply();
 
+    void toggleVisibility(QCPLegend* legend,QCPAbstractLegendItem* item,QMouseEvent* event);
+
 private:
     void analyze(const QImage &image, bool axisAutoScale = true);
 
