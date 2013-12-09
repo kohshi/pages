@@ -5,8 +5,6 @@
 #include <QList>
 #include <QString>
 
-#include <qwt_plot_histogram.h>
-
 #include "Page.h"
 
 #include "ui_AnalysisDialog.h"
@@ -17,8 +15,7 @@ enum EvenOdd{
     Odd
 };
 
-class Histogram;
-class QwtPlot;
+class QCPBars;
 
 class AnalysisDialog : public QDialog
 {
@@ -74,8 +71,7 @@ private:
     Ui::AnalysisDialogClass ui;
     QPushButton *mpApplyButton;
 
-    QwtPlot   *mpPlot;
-    Histogram *mpHistogram;
+    QCPBars *mpHistogramBars;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){

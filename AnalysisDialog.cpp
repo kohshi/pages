@@ -1,35 +1,21 @@
 #include "AnalysisDialog.h"
 
-#include <qwt_plot_layout.h>
-#include <qwt_legend.h>
-#include <qwt_legend_item.h>
-#include <qwt_plot_grid.h>
-#include <qwt_column_symbol.h>
-#include <qwt_series_data.h>
-#include <qwt_plot.h>
+#include <external/qcustomplot/qcustomplot.h>
 
 #include <QSlider>
 #include <QCloseEvent>
 #include <QFileInfo>
 #include <QPushButton>
 
-class Histogram: public QwtPlotHistogram
-{
-public:
-    Histogram( const QString &, const QColor & );
-
-    void setColor(const QColor &color);
-    template <class _T> void setValues(int numValues, const _T *values);
-};
-
 AnalysisDialog::AnalysisDialog(QWidget *parent) :
     QDialog(parent)
 {
     ui.setupUi(this);
 
-    mpPlot =      new QwtPlot(this);
-    mpPlot->setAutoReplot(true);
-    mpHistogram = new Histogram("", Qt::black);
+    mpHistogramBars = new QCPBars(ui.histogram->xAxis, ui.histogram->yAxis);
+    mpHistogramBars->setPen(QPen(Qt::gray));
+    mpHistogramBars->setBrush(QBrush(Qt::gray));
+    ui.histogram->addPlottable(mpHistogramBars);
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
 
@@ -39,8 +25,6 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     ui.sliderLow->setSliderPosition(0);
     ui.spinBoxHigh->setValue(ui.sliderHigh->value());
     ui.spinBoxLow->setValue(ui.sliderLow->value());
-
-    ui.centralLayout->insertWidget(0, mpPlot);
 
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
@@ -60,7 +44,6 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
 AnalysisDialog::~AnalysisDialog()
 {
-    if(mpHistogram) delete mpHistogram;
 }
 
 void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
@@ -83,18 +66,22 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
 }
 
 void AnalysisDialog::analyze(const QImage &image){
-    int samples[256] = {};
-
+    QVector<double> keys(256);
+    QVector<double> samples(256);
+    for(int i = 0; i < keys.size(); i++){
+        keys[i] = i;
+        samples[i] = 0;
+    }
     for(int j = 0; j < image.height(); j++){
         for(int i = 0; i < image.width(); i++){
             QRgb rgb = image.pixel(i, j);
             int y = qBound(0, (int)(0.299 * qRed(rgb) + 0.587 * qGreen(rgb) + 0.114 * qBlue(rgb) + 0.5), 255);
-            samples[y]++;
+            samples[y] += 1.0;
         }
     }
-    mpHistogram->setValues<int>(256, samples);
-    mpHistogram->attach(mpPlot);
-    mpPlot->replot();
+    mpHistogramBars->setData(keys, samples);
+    ui.histogram->rescaleAxes();
+    ui.histogram->replot();
 }
 
 void AnalysisDialog::changeSpinBoxHigh(int value){
@@ -214,44 +201,4 @@ void AnalysisDialog::setPage(const Page &page){
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
     analyze(*page.image());
-}
-
-/////
-
-Histogram::Histogram( const QString &title, const QColor &symbolColor ):
-    QwtPlotHistogram( title )
-{
-    setStyle( QwtPlotHistogram::Columns );
-
-    setColor( symbolColor );
-}
-
-void Histogram::setColor( const QColor &symbolColor )
-{
-    QColor color = symbolColor;
-    color.setAlpha( 180 );
-
-    setPen( QPen( Qt::black ) );
-    setBrush( QBrush( color ) );
-
-    QwtColumnSymbol *symbol = new QwtColumnSymbol( QwtColumnSymbol::Box );
-    symbol->setFrameStyle( QwtColumnSymbol::Raised );
-    symbol->setLineWidth( 2 );
-    symbol->setPalette( QPalette( color ) );
-    setSymbol( symbol );
-}
-
-template <class _T>
-void Histogram::setValues(int numValues, const _T *values)
-{
-    QVector<QwtIntervalSample> samples( numValues );
-    for ( int i = 0; i < numValues; i++ )
-    {
-        QwtInterval interval( double( i ), i + 1.0 );
-        interval.setBorderFlags( QwtInterval::ExcludeMaximum );
-
-        samples[i] = QwtIntervalSample( values[i], interval );
-    }
-
-    setData( new QwtIntervalSeriesData( samples ) );
 }
