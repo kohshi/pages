@@ -236,5 +236,5 @@ bool MainGraphicsView::event(QEvent *event){
         }
     }
 
-    QGraphicsView::event(event);
+    return QGraphicsView::event(event);
 }
