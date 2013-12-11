@@ -6,6 +6,7 @@
 #include <QCloseEvent>
 #include <QFileInfo>
 #include <QPushButton>
+#include <QMouseEvent>
 
 AnalysisDialog::AnalysisDialog(QWidget *parent) :
     QDialog(parent)
@@ -16,6 +17,15 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpHistogramBars->setPen(QPen(Qt::gray));
     mpHistogramBars->setBrush(QBrush(Qt::gray));
     ui.histogram->addPlottable(mpHistogramBars);
+    mpMouseTracer = new QCPItemTracer(ui.histogram);
+    ui.histogram->addItem(mpMouseTracer);
+    mpMouseTracer->setBars(mpHistogramBars);
+    mpMouseTracer->setGraphKey(0.0);
+    mpMouseTracer->setStyle(QCPItemTracer::tsCircle);
+    mpMouseTracer->setPen(QPen(Qt::red));
+    mpMouseTracer->setBrush(Qt::red);
+    mpMouseTracer->setSize(7);
+
     mpCurrentPage = 0;
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
@@ -37,6 +47,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
+    connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
 
@@ -209,4 +220,11 @@ void AnalysisDialog::setPage(const Page &page){
     setRotate(page.rotate());
     analyze(page.editedImage());
     mpCurrentPage = &page;
+}
+
+void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){
+    QPoint pos = event->pos();
+    double key = floor(mpHistogramBars->keyAxis()->pixelToCoord(pos.x()));
+    mpMouseTracer->setGraphKey(key);
+    ui.histogram->replot();
 }
