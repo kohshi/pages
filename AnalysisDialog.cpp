@@ -17,6 +17,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpHistogramBars->setPen(QPen(Qt::gray));
     mpHistogramBars->setBrush(QBrush(Qt::gray));
     ui.histogram->addPlottable(mpHistogramBars);
+
     mpMouseTracer = new QCPItemTracer(ui.histogram);
     ui.histogram->addItem(mpMouseTracer);
     mpMouseTracer->setBars(mpHistogramBars);
@@ -25,6 +26,14 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpMouseTracer->setPen(QPen(Qt::red));
     mpMouseTracer->setBrush(Qt::red);
     mpMouseTracer->setSize(7);
+
+    mpMouseText = new QCPItemText(ui.histogram);
+    ui.histogram->addItem(mpMouseText);
+    mpMouseText->position->setType(QCPItemPosition::ptAxisRectRatio);
+    mpMouseText->setFont(QFont(font().family(), 12));
+    mpMouseText->setPositionAlignment(Qt::AlignLeft);
+    mpMouseText->position->setCoords(QPointF(0, 0));
+    mpMouseText->setText("(-, -)");
 
     mpCurrentPage = 0;
 
@@ -225,6 +234,11 @@ void AnalysisDialog::setPage(const Page &page){
 void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){
     QPoint pos = event->pos();
     double key = floor(mpHistogramBars->keyAxis()->pixelToCoord(pos.x()));
-    mpMouseTracer->setGraphKey(key);
+    mpMouseTracer->setBarsKey(key);
+    double x, y;
+    x = qBound(0., mpMouseTracer->position->key()   / mpHistogramBars->keyAxis()->range().size(), 0.75);
+    y = qBound(0., 1. - mpMouseTracer->position->value() / mpHistogramBars->valueAxis()->range().size(), 0.9);// TopLeft origin
+    mpMouseText->position->setCoords(x, y);
+    mpMouseText->setText("(" + QString::number(mpMouseTracer->position->key()) + ", " + QString::number(mpMouseTracer->position->value()) + ")");
     ui.histogram->replot();
 }

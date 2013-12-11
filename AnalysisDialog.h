@@ -17,6 +17,7 @@ enum EvenOdd{
 
 class QCPBars;
 class QCPItemTracer;
+class QCPItemText;
 
 class AnalysisDialog : public QDialog
 {
@@ -77,6 +78,7 @@ private:
 
     QCPBars *mpHistogramBars;
     QCPItemTracer *mpMouseTracer;
+    QCPItemText *mpMouseText;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){
