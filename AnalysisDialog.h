@@ -16,6 +16,8 @@ enum EvenOdd{
 };
 
 class QCPBars;
+class QCPItemTracer;
+class QCPItemText;
 
 class AnalysisDialog : public QDialog
 {
@@ -60,6 +62,8 @@ private slots:
 
     void apply();
 
+    void histogramMouseMoved(QMouseEvent *event);
+
 private:
     void analyze(const QImage &image, bool axisAutoScale = true);
 
@@ -73,6 +77,8 @@ private:
     const Page *mpCurrentPage;
 
     QCPBars *mpHistogramBars;
+    QCPItemTracer *mpMouseTracer;
+    QCPItemText *mpMouseText;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){
