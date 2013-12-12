@@ -78,12 +78,14 @@ private:
     const Page *mpCurrentPage;
 
     enum ColorHistogram{
-        Y = 0,
-        R = 1,
-        G = 2,
-        B = 3,
+        R,
+        G,
+        B,
+        Y,
         numColorHistogram,
     };
+    static const QString CHART_NAMES[];
+    static const Qt::GlobalColor CHART_COLORS[];
 
     QCPBars *mpHistogramBars[numColorHistogram];
     QCPItemTracer *mpMouseTracer;

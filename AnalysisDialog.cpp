@@ -9,18 +9,19 @@
 #include <QMouseEvent>
 #include <QString>
 
+const QString AnalysisDialog::CHART_NAMES[] = {"R", "G", "B", "Y"};
+const Qt::GlobalColor AnalysisDialog::CHART_COLORS[] = {Qt::red, Qt::green, Qt::blue, Qt::gray};
+
 AnalysisDialog::AnalysisDialog(QWidget *parent) :
     QDialog(parent)
 {
     ui.setupUi(this);
 
-    QString chartNames[] = {"Y", "R", "G", "B"};
-    Qt::GlobalColor chartColors[] = {Qt::gray, Qt::red, Qt::green, Qt::blue};
     for(int i = 0; i < numColorHistogram; i++){
         mpHistogramBars[i] = new QCPBars(ui.histogram->xAxis, ui.histogram->yAxis);
-        mpHistogramBars[i]->setName(chartNames[i]);
-        mpHistogramBars[i]->setPen(QPen(chartColors[i]));
-        mpHistogramBars[i]->setBrush(QBrush(chartColors[i]));
+        mpHistogramBars[i]->setName(CHART_NAMES[i]);
+        mpHistogramBars[i]->setPen(QPen(CHART_COLORS[i]));
+        mpHistogramBars[i]->setBrush(QBrush(CHART_COLORS[i]));
         ui.histogram->addPlottable(mpHistogramBars[i]);
     }
     ui.histogram->setAutoAddPlottableToLegend(true);
