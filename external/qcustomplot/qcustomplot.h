@@ -2551,6 +2551,7 @@ public:
   QCPGraph *graph() const { return mGraph; }
   double graphKey() const { return mGraphKey; }
   bool interpolating() const { return mInterpolating; }
+  QCPBars *bars() const { return mBars; }
 
   // setters;
   void setPen(const QPen &pen);
@@ -2562,6 +2563,8 @@ public:
   void setGraph(QCPGraph *graph);
   void setGraphKey(double key);
   void setInterpolating(bool enabled);
+  void setBars(QCPBars *bars);
+  void setBarsKey(double key);
 
   // reimplemented virtual methods:
   virtual double selectTest(const QPointF &pos, bool onlySelectable, QVariant *details=0) const;
@@ -2578,6 +2581,7 @@ protected:
   double mSize;
   TracerStyle mStyle;
   QCPGraph *mGraph;
+  QCPBars  *mBars;
   double mGraphKey;
   bool mInterpolating;
 

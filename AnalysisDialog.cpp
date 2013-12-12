@@ -6,6 +6,7 @@
 #include <QCloseEvent>
 #include <QFileInfo>
 #include <QPushButton>
+#include <QMouseEvent>
 #include <QString>
 
 AnalysisDialog::AnalysisDialog(QWidget *parent) :
@@ -31,6 +32,24 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
     connect(ui.histogram, SIGNAL(legendClick(QCPLegend*,QCPAbstractLegendItem*,QMouseEvent*)), this, SLOT(toggleVisibility(QCPLegend*,QCPAbstractLegendItem*,QMouseEvent*)));
 
+
+    mpMouseTracer = new QCPItemTracer(ui.histogram);
+    ui.histogram->addItem(mpMouseTracer);
+    mpMouseTracer->setBars(mpHistogramBars[Y]);
+    mpMouseTracer->setGraphKey(0.0);
+    mpMouseTracer->setStyle(QCPItemTracer::tsCircle);
+    mpMouseTracer->setPen(QPen(Qt::red));
+    mpMouseTracer->setBrush(Qt::red);
+    mpMouseTracer->setSize(7);
+
+    mpMouseText = new QCPItemText(ui.histogram);
+    ui.histogram->addItem(mpMouseText);
+    mpMouseText->position->setType(QCPItemPosition::ptAxisRectRatio);
+    mpMouseText->setFont(QFont(font().family(), 12));
+    mpMouseText->setPositionAlignment(Qt::AlignLeft);
+    mpMouseText->position->setCoords(QPointF(0, 0));
+    mpMouseText->setText("(-, -)");
+
     mpCurrentPage = 0;
 
     mpApplyButton = ui.buttonBox->button(QDialogButtonBox::Apply);
@@ -52,6 +71,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
+    connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
 
@@ -242,4 +262,16 @@ void AnalysisDialog::setPage(const Page &page){
     setRotate(page.rotate());
     analyze(page.editedImage());
     mpCurrentPage = &page;
+}
+
+void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){
+    QPoint pos = event->pos();
+    double key = floor(mpHistogramBars[Y]->keyAxis()->pixelToCoord(pos.x()));
+    mpMouseTracer->setBarsKey(key);
+    double x, y;
+    x = qBound(0., mpMouseTracer->position->key()   / mpHistogramBars[Y]->keyAxis()->range().size(), 0.75);
+    y = qBound(0., 1. - mpMouseTracer->position->value() / mpHistogramBars[Y]->valueAxis()->range().size(), 0.9);// TopLeft origin
+    mpMouseText->position->setCoords(x, y);
+    mpMouseText->setText("(" + QString::number(mpMouseTracer->position->key()) + ", " + QString::number(mpMouseTracer->position->value()) + ")");
+    ui.histogram->replot();
 }

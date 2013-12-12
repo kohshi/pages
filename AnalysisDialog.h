@@ -16,6 +16,8 @@ enum EvenOdd{
 };
 
 class QCPBars;
+class QCPItemTracer;
+class QCPItemText;
 
 class AnalysisDialog : public QDialog
 {
@@ -60,6 +62,7 @@ private slots:
 
     void apply();
 
+    void histogramMouseMoved(QMouseEvent *event);
     void toggleVisibility(QCPLegend* legend,QCPAbstractLegendItem* item,QMouseEvent* event);
 
 private:
@@ -83,6 +86,8 @@ private:
     };
 
     QCPBars *mpHistogramBars[numColorHistogram];
+    QCPItemTracer *mpMouseTracer;
+    QCPItemText *mpMouseText;
 };
 
 inline void AnalysisDialog::setLevelHigh(int value){

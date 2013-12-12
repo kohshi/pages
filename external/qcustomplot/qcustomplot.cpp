@@ -16340,7 +16340,8 @@ QPen QCPItemPixmap::mainPen() const
 QCPItemTracer::QCPItemTracer(QCustomPlot *parentPlot) :
   QCPAbstractItem(parentPlot),
   position(createPosition("position")),
-  mGraph(0)
+  mGraph(0),
+  mBars(0)
 {
   position->setCoords(0, 0);
 
@@ -16446,6 +16447,22 @@ void QCPItemTracer::setGraph(QCPGraph *graph)
   }
 }
 
+void QCPItemTracer::setBars(QCPBars *bars){
+    if(bars)
+    {
+        if(bars->parentPlot() == mParentPlot){
+            position->setType(QCPItemPosition::ptPlotCoords);
+            position->setAxes(bars->keyAxis(), bars->valueAxis());
+            mBars = bars;
+            updatePosition();
+        } else
+            qDebug() << Q_FUNC_INFO << "bars isn't in same QCustomPlot instance as this item";
+    } else
+    {
+        mBars = 0;
+    }
+}
+
 /*!
   Sets the key of the graph's data point the tracer will be positioned at. This is the only free
   coordinate of a tracer when attached to a graph.
@@ -16458,6 +16475,10 @@ void QCPItemTracer::setGraph(QCPGraph *graph)
 void QCPItemTracer::setGraphKey(double key)
 {
   mGraphKey = key;
+}
+
+void QCPItemTracer::setBarsKey(double key){
+    setGraphKey(key);
 }
 
 /*!
@@ -16637,6 +16658,42 @@ void QCPItemTracer::updatePosition()
         qDebug() << Q_FUNC_INFO << "graph has no data";
     } else
       qDebug() << Q_FUNC_INFO << "graph not contained in QCustomPlot instance (anymore)";
+  }
+  else if(mBars){
+      if(mBars->data()->size() > 1){
+          QCPBarDataMap::const_iterator first = mBars->data()->constBegin();
+          QCPBarDataMap::const_iterator last  = mBars->data()->constEnd()-1;
+          if (mGraphKey < first.key())
+              position->setCoords(first.key(), first.value().value);
+          else if (mGraphKey > last.key())
+              position->setCoords(last.key(), last.value().value);
+          else
+          {
+              QCPBarDataMap::const_iterator it = mBars->data()->lowerBound(mGraphKey);
+              if (it != first) // mGraphKey is somewhere between iterators
+              {
+                  QCPBarDataMap::const_iterator prevIt = it-1;
+                  if (mInterpolating)
+                  {
+                      // interpolate between iterators around mGraphKey:
+                      double slope = (it.value().value-prevIt.value().value)/(it.key()-prevIt.key());
+                      position->setCoords(mGraphKey, (mGraphKey-prevIt.key())*slope+prevIt.value().value);
+                  } else
+                  {
+                      // find iterator with key closest to mGraphKey:
+                      if (mGraphKey < (prevIt.key()+it.key())*0.5)
+                          it = prevIt;
+                      position->setCoords(it.key(), it.value().value);
+                  }
+              } else // mGraphKey is exactly on first iterator
+                  position->setCoords(it.key(), it.value().value);
+          }
+      }else if (mBars->data()->size() == 1)
+      {
+          QCPBarDataMap::const_iterator it = mBars->data()->constBegin();
+          position->setCoords(it.key(), it.value().value);
+      } else
+          qDebug() << Q_FUNC_INFO << "graph has no data";
   }
 }
 
