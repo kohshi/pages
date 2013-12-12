@@ -27,6 +27,16 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     ui.histogram->setAutoAddPlottableToLegend(true);
     ui.histogram->legend->setVisible(true);
     ui.histogram->legend->setSelectableParts(QCPLegend::spItems);
+    // Moved legend to out of axis rect (complex!!)
+    QCPLayoutGrid *subLayout = new QCPLayoutGrid;
+    ui.histogram->plotLayout()->addElement(0, 1, subLayout);
+    subLayout->addElement(0, 0, new QCPLayoutElement);
+    subLayout->addElement(1, 0, ui.histogram->legend);
+    subLayout->addElement(2, 0, new QCPLayoutElement);
+    subLayout->setColumnStretchFactor(0, 0.01);
+    subLayout->setRowStretchFactor(1, 0.01);
+    ui.histogram->plotLayout()->setColumnStretchFactor(1, 0.01);
+
     QFont selectedFont;
     selectedFont.setBold(true);
     ui.histogram->legend->setSelectedFont(selectedFont);
