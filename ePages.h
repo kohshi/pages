@@ -65,6 +65,7 @@ private:
     void openFile(QString fileName);
     void openXmlFile(QString fileName);
     void openZipFile(QString fileName);
+    void openDir(QString dirName);
 
     void exportPagesAsJpg(QString dirName);
     void exportPagesAsZip(QString fileName);
@@ -87,7 +88,7 @@ private:
     QList<PageLabel*> mPageLabels;
     Page             *mpMainPage;
 
-    QString mZipFileName;
+    QString mSourceName;
     QString mXmlFileName;
 
     AnalysisDialog *mpAnalysisDialog;

@@ -26,6 +26,7 @@
 #include <QSettings>
 #include <QBuffer>
 #include <QMatrix>
+#include <QFileInfoList>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
 
@@ -82,7 +83,7 @@ ePages::~ePages()
 void ePages::openFile(QString fileName){
 
     // reset
-    mZipFileName = mXmlFileName = "";
+    mSourceName = mXmlFileName = "";
 
     for(int i = 0; i < mPageLabels.size(); i++){
         delete mPageLabels[i];
@@ -95,10 +96,15 @@ void ePages::openFile(QString fileName){
     mpMainPage = 0;
 
     // open
-    QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix == "zip" || suffix == "cbz"){
+    QFileInfo fileInfo(fileName);
+    QString suffix = fileInfo.suffix().toLower();
+
+    if(fileInfo.isDir()){
+        openDir(fileName);
+        mSourceName = fileName;
+    } else if(suffix == "zip" || suffix == "cbz"){
         openZipFile(fileName);
-        mZipFileName = fileName;
+        mSourceName = fileName;
     } else if(suffix == "xml"){
         openXmlFile(fileName);
         mXmlFileName = fileName;
@@ -196,7 +202,7 @@ void ePages::openXmlFile(QString xmlFileName){
     QDomNodeList pages = root.elementsByTagName("page");
 
     openFile(fileName);
-    mZipFileName = fileName;
+    mSourceName = fileName;
 
     for(int i = 0; i < pages.size(); i++){
         QDomElement page = pages.at(i).toElement();
@@ -217,6 +223,74 @@ void ePages::openXmlFile(QString xmlFileName){
 
     file.close();
 }
+
+void ePages::openDir(QString dirName){
+
+    QDir dir(dirName);
+
+    if(!dir.exists()) return;
+
+    const QFileInfoList fileInfoList = dir.entryInfoList(QDir::Files, QDir::Name);
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, fileInfoList.size());
+    progressDialog.setLabelText(dirName);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    bool isFirstPicture = true;
+    int progressCount = 0;
+    foreach(QFileInfo fileInfo, fileInfoList){
+
+        QString suffix = fileInfo.suffix().toLower();
+        if(fileInfo.isDir() || fileInfo.isHidden() || (suffix != "jpg" && suffix != "png")){
+            progressDialog.setValue(progressCount++);
+            if(progressDialog.wasCanceled()){
+                break;
+            }
+            continue;
+        }
+
+        // create Page and PageLabel
+        QImage image(fileInfo.absoluteFilePath());
+        Page page;
+        page.setFileName(fileInfo.fileName());
+        page.setImage(image);
+        QPixmap pixmap = QPixmap::fromImage(*page.image());
+
+        PageLabel *label = new PageLabel();
+        double aspect = (double)pixmap.width() / pixmap.height();
+        double labelWidth = ui->listWidget->width() * 0.8;
+        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
+        ui->listLayout->addWidget(label);
+        page.setPageLabel(label);
+
+        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
+
+        mPageLabels.push_back(label);
+        mPages.push_back(page);
+
+        if(isFirstPicture){
+            // setup initial main view scale
+
+            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double initialScale =  qMin(scaleHorizontal, scaleVertical);
+            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
+            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
+
+            setMainLabel(mPages[0]);
+            isFirstPicture = false;
+        }
+
+        progressDialog.setValue(progressCount++);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
+    }
+}
+
 
 void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
@@ -401,7 +475,7 @@ void ePages::saveXmlFile(QString fileName){
     writer.setAutoFormatting(true);
     writer.writeStartDocument();
     writer.writeStartElement("ePages");
-    writer.writeTextElement("source", mZipFileName);
+    writer.writeTextElement("source", mSourceName);
 
     for(int i = 0; i < mPages.size(); i++){
         writer.writeStartElement("page");
@@ -425,17 +499,8 @@ void ePages::dragEnterEvent(QDragEnterEvent *event){
 void ePages::dropEvent(QDropEvent *event){
     QUrl url = event->mimeData()->urls()[0];
     QString fileName = url.toLocalFile();
-    QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix == "zip" || suffix == "cbz"){
-        openFile(fileName);
-        mZipFileName = fileName;
-    } else if(suffix == "xml"){
-        openXmlFile(fileName);
-        mXmlFileName = fileName;
-    } else return;
 
-    updateActions();
-    updateWinodowTitle();
+    openFile(fileName);
 
     event->acceptProposedAction();
 }
