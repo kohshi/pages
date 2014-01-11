@@ -64,6 +64,7 @@ private slots:
 private:
     void openFile(QString fileName);
     void openXmlFile(QString fileName);
+    void openZipFile(QString fileName);
 
     void exportPagesAsJpg(QString dirName);
     void exportPagesAsZip(QString fileName);
