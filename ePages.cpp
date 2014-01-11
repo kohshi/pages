@@ -168,6 +168,10 @@ void ePages::openFile(QString fileName){
         ui->actionAnalysis->setEnabled(true);
         ui->actionInspector->setEnabled(true);
     }
+
+    if(ui->actionAnalysis->isChecked()){
+        openAnalysisDialog();
+    }
 }
 
 void ePages::openXmlFile(QString xmlFileName){
