@@ -26,6 +26,7 @@
 #include <QSettings>
 #include <QBuffer>
 #include <QMatrix>
+#include <QFileInfoList>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
 
@@ -81,26 +82,50 @@ ePages::~ePages()
 
 void ePages::openFile(QString fileName){
 
-    QuaZip zipFile(fileName);
-    zipFile.open(QuaZip::mdUnzip);
-    if(!zipFile.isOpen()) return;
-
     // reset
+    mSourceName = mXmlFileName = "";
+
     for(int i = 0; i < mPageLabels.size(); i++){
         delete mPageLabels[i];
     }
     mPageLabels.clear();
     mPages.clear();
-    if(ui->listWidget->layout() != 0){
-        delete ui->listWidget->layout();
+    while(ui->listLayout->takeAt(0) != 0){
     }
+
     mpMainPage = 0;
+
+    // open
+    QFileInfo fileInfo(fileName);
+    QString suffix = fileInfo.suffix().toLower();
+
+    if(fileInfo.isDir()){
+        openDir(fileName);
+        mSourceName = fileName;
+    } else if(suffix == "zip" || suffix == "cbz"){
+        openZipFile(fileName);
+        mSourceName = fileName;
+    } else if(suffix == "xml"){
+        openXmlFile(fileName);
+        mXmlFileName = fileName;
+    } else return;
+
+    updateActions();
+    updateWinodowTitle();
+
+    if(ui->actionAnalysis->isChecked()){
+        openAnalysisDialog();
+    }
+}
+
+void ePages::openZipFile(QString fileName){
+
+    QuaZip zipFile(fileName);
+    zipFile.open(QuaZip::mdUnzip);
+    if(!zipFile.isOpen()) return;
 
     // read files
     QuaZipFile file(&zipFile);
-
-    QVBoxLayout *listLayout = new QVBoxLayout();
-    ui->listWidget->setLayout(listLayout);
 
     QProgressDialog progressDialog(this);
     progressDialog.setRange(0, zipFile.getEntriesCount());
@@ -115,7 +140,8 @@ void ePages::openFile(QString fileName){
         if(!file.isOpen()) continue;
 
         QFileInfo fileInfo(file.getActualFileName());
-        if(fileInfo.isDir()  || QString::compare(fileInfo.suffix(), "jpg", Qt::CaseInsensitive) || fileInfo.isHidden()){
+        QString suffix = fileInfo.suffix().toLower();
+        if(fileInfo.isDir() || fileInfo.isHidden() || (suffix != "jpg" && suffix != "png")){
             file.close();
             progressDialog.setValue(i);
             if(progressDialog.wasCanceled()){
@@ -124,17 +150,17 @@ void ePages::openFile(QString fileName){
             continue;
         }
 
+        // create Page and PageLabel
         Page page;
         page.setFileName(fileInfo.fileName());
-
         page.setImage(QImage::fromData(file.readAll()));
         QPixmap pixmap = QPixmap::fromImage(*page.image());
 
         PageLabel *label = new PageLabel();
         double aspect = (double)pixmap.width() / pixmap.height();
-        double width = ui->listWidget->width() * 0.8;
-        label->setPixmap(pixmap.scaled(QSize(width, (int)(width / aspect)), Qt::KeepAspectRatio));
-        listLayout->addWidget(label);
+        double labelWidth = ui->listWidget->width() * 0.8;
+        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
+        ui->listLayout->addWidget(label);
         page.setPageLabel(label);
 
         connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
@@ -161,17 +187,7 @@ void ePages::openFile(QString fileName){
             break;
         }
     }
-    ui->listWidget->adjustSize();
     zipFile.close();
-
-    if(mPages.size() > 0){
-        ui->actionAnalysis->setEnabled(true);
-        ui->actionInspector->setEnabled(true);
-    }
-
-    if(ui->actionAnalysis->isChecked()){
-        openAnalysisDialog();
-    }
 }
 
 void ePages::openXmlFile(QString xmlFileName){
@@ -186,7 +202,7 @@ void ePages::openXmlFile(QString xmlFileName){
     QDomNodeList pages = root.elementsByTagName("page");
 
     openFile(fileName);
-    mZipFileName = fileName;
+    mSourceName = fileName;
 
     for(int i = 0; i < pages.size(); i++){
         QDomElement page = pages.at(i).toElement();
@@ -208,22 +224,81 @@ void ePages::openXmlFile(QString xmlFileName){
     file.close();
 }
 
+void ePages::openDir(QString dirName){
+
+    QDir dir(dirName);
+
+    if(!dir.exists()) return;
+
+    const QFileInfoList fileInfoList = dir.entryInfoList(QDir::Files, QDir::Name);
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, fileInfoList.size());
+    progressDialog.setLabelText(dirName);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    bool isFirstPicture = true;
+    int progressCount = 0;
+    foreach(QFileInfo fileInfo, fileInfoList){
+
+        QString suffix = fileInfo.suffix().toLower();
+        if(fileInfo.isDir() || fileInfo.isHidden() || (suffix != "jpg" && suffix != "png")){
+            progressDialog.setValue(progressCount++);
+            if(progressDialog.wasCanceled()){
+                break;
+            }
+            continue;
+        }
+
+        // create Page and PageLabel
+        QImage image(fileInfo.absoluteFilePath());
+        Page page;
+        page.setFileName(fileInfo.fileName());
+        page.setImage(image);
+        QPixmap pixmap = QPixmap::fromImage(*page.image());
+
+        PageLabel *label = new PageLabel();
+        double aspect = (double)pixmap.width() / pixmap.height();
+        double labelWidth = ui->listWidget->width() * 0.8;
+        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
+        ui->listLayout->addWidget(label);
+        page.setPageLabel(label);
+
+        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
+
+        mPageLabels.push_back(label);
+        mPages.push_back(page);
+
+        if(isFirstPicture){
+            // setup initial main view scale
+
+            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double initialScale =  qMin(scaleHorizontal, scaleVertical);
+            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
+            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
+
+            setMainLabel(mPages[0]);
+            isFirstPicture = false;
+        }
+
+        progressDialog.setValue(progressCount++);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
+    }
+}
+
+
 void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml)"));
-    QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix == "zip" || suffix == "cbz"){
-        openFile(fileName);
-        mZipFileName = fileName;
-    } else if(suffix == "xml"){
-        openXmlFile(fileName);
-        mXmlFileName = fileName;
-    } else return;
 
-    updateActions();
-    updateWinodowTitle();
+    openFile(fileName);
 
     QFileInfo fileInfo(fileName);
     settings.setValue("lastOpenDir", fileInfo.absolutePath());
@@ -400,7 +475,7 @@ void ePages::saveXmlFile(QString fileName){
     writer.setAutoFormatting(true);
     writer.writeStartDocument();
     writer.writeStartElement("ePages");
-    writer.writeTextElement("source", mZipFileName);
+    writer.writeTextElement("source", mSourceName);
 
     for(int i = 0; i < mPages.size(); i++){
         writer.writeStartElement("page");
@@ -424,17 +499,8 @@ void ePages::dragEnterEvent(QDragEnterEvent *event){
 void ePages::dropEvent(QDropEvent *event){
     QUrl url = event->mimeData()->urls()[0];
     QString fileName = url.toLocalFile();
-    QString suffix = QFileInfo(fileName).suffix().toLower();
-    if(suffix == "zip" || suffix == "cbz"){
-        openFile(fileName);
-        mZipFileName = fileName;
-    } else if(suffix == "xml"){
-        openXmlFile(fileName);
-        mXmlFileName = fileName;
-    } else return;
 
-    updateActions();
-    updateWinodowTitle();
+    openFile(fileName);
 
     event->acceptProposedAction();
 }
@@ -619,6 +685,8 @@ void ePages::keyPressEvent(QKeyEvent *event){
 
 void ePages::updateActions(){
     ui->actionSave->setEnabled(!mXmlFileName.isEmpty());
+    ui->actionAnalysis->setEnabled(mPages.size() > 0);
+    ui->actionInspector->setEnabled(mPages.size() > 0);
 }
 
 void ePages::updateWinodowTitle(){
