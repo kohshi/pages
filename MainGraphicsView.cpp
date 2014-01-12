@@ -136,16 +136,28 @@ void MainGraphicsView::SetCenter(const QPointF& centerPoint){
   */
 void MainGraphicsView::mousePressEvent(QMouseEvent* event) {
     //For panning the view
-    mLastPanPoint = event->pos();
-    setCursor(Qt::ClosedHandCursor);
+    if(event->modifiers() & Qt::ControlModifier){
+        mLastPanPoint = event->pos();
+        setCursor(Qt::ClosedHandCursor);
+    }
+    else{
+        setCursor(Qt::ArrowCursor);
+    }
+    event->ignore();
 }
 
 /**
   * Handles when the mouse button is released
   */
 void MainGraphicsView::mouseReleaseEvent(QMouseEvent* event) {
-    setCursor(Qt::OpenHandCursor);
-    mLastPanPoint = QPoint();
+    if(event->modifiers() & Qt::ControlModifier){
+        setCursor(Qt::OpenHandCursor);
+        mLastPanPoint = QPoint();
+    }
+    else{
+        setCursor(Qt::ArrowCursor);
+    }
+    event->ignore();
 }
 
 /**
@@ -160,6 +172,7 @@ void MainGraphicsView::mouseMoveEvent(QMouseEvent* event) {
         //Update the center ie. do the pan
         SetCenter(GetCenter() + delta);
     }
+    event->ignore();
 }
 
 /**
@@ -180,6 +193,20 @@ double MainGraphicsView::currentScale()const{
 }
 
 void MainGraphicsView::keyPressEvent(QKeyEvent *event){
+    switch(event->key()){
+    case Qt::Key_Control:
+        setCursor(Qt::OpenHandCursor);
+        break;
+    }
+    event->ignore();
+}
+
+void MainGraphicsView::keyReleaseEvent(QKeyEvent *event){
+    switch(event->key()){
+    case Qt::Key_Control:
+        setCursor(Qt::ArrowCursor);
+        break;
+    }
     event->ignore();
 }
 
@@ -188,15 +215,15 @@ bool MainGraphicsView::event(QEvent *event){
 
         QGestureEvent *gestureEvent = static_cast<QGestureEvent*>(event);
         if (QGesture *gesture = gestureEvent->gesture(Qt::SwipeGesture)){
-            qDebug() << "Swipe Gesture";
+            //qDebug() << "Swipe Gesture";
             QSwipeGesture *swipe = static_cast<QSwipeGesture*>(gesture);
         }
         else if (QGesture *gesture = gestureEvent->gesture(Qt::PanGesture)){
-            qDebug() << "Pan Gesture";
+            //qDebug() << "Pan Gesture";
              //panTriggered(static_cast<QPanGesture *>(pan));
         }
         else if (QGesture *gesture = gestureEvent->gesture(Qt::PinchGesture)){
-            qDebug() << "Pinch Gesture";
+            //qDebug() << "Pinch Gesture";
             {
                 QPinchGesture *pinch = static_cast<QPinchGesture*>(gesture);
 
