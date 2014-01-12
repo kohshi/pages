@@ -55,6 +55,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
+    connect(ui.rotate, SIGNAL(clicked(bool)), this, SLOT(changeRotate()));
     connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
@@ -150,7 +151,7 @@ int AnalysisDialog::levelHigh()const{
     return ui.sliderHigh->value();
 }
 double AnalysisDialog::rotate()const{
-    return ui.rotateSpinBox->value();
+    return (ui.rotate->isChecked()) ? (ui.rotateSpinBox->value()) : (0.);
 }
 
 enum EvenOdd AnalysisDialog::filterPage()const{
