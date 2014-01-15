@@ -20,7 +20,7 @@ const QImage *Page::image()const{
     return &mImage;
 }
 
-QImage Page::editedImage()const{
+QImage Page::convertedImage()const{
     return convertImage(&mImage, mLevelHigh, mLevelLow, mRotate);
 }
 

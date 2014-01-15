@@ -77,8 +77,6 @@ private:
 
     void setMainLabel(Page &page);
 
-    QImage convertImage(const QImage *image, int high, int low);
-
 private:
     Ui::ePages *ui;
     QGraphicsScene *mpMainScene;

@@ -380,7 +380,7 @@ void ePages::exportPagesAsJpg(QString dirName){
     progressDialog.show();
 
     for(int i = 0; i < mPages.size(); i++){
-        QImage image = mPages[i].editedImage();
+        QImage image = mPages[i].convertedImage();
 
         // fill white transparent pixels
         for(int j = 0; j < image.height(); j++){
@@ -419,7 +419,7 @@ void ePages::exportPagesAsZip(QString fileName){
     for(int i = 0; i < mPages.size(); i++){
         file.open(QIODevice::WriteOnly, QuaZipNewInfo(fileInfo.baseName() + "/" + mPages[i].fileName()));
 
-        QImage image = mPages[i].editedImage();
+        QImage image = mPages[i].convertedImage();
 
         // fill white transparent pixels
         for(int j = 0; j < image.height(); j++){
@@ -521,7 +521,7 @@ void ePages::changeMainLabel(){
 }
 
 void ePages::setMainLabel(Page &page){
-    QImage image = page.editedImage();
+    QImage image = page.convertedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
     ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
@@ -622,7 +622,7 @@ void ePages::applyPagePreference(){
 
 
 void ePages::rejectPagePreference(){
-    QImage image = mpMainPage->editedImage();
+    QImage image = mpMainPage->convertedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
     mpMainPixmapItem->setPixmap(pixmap);
 

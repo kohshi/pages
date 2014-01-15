@@ -228,7 +228,7 @@ void AnalysisDialog::setPage(const Page &page){
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
-    analyze(page.editedImage());
+    analyze(page.convertedImage());
     mpCurrentPage = &page;
 }
 

@@ -26,7 +26,7 @@ public:
 
     QString fileName()const;
     const QImage *image()const;
-    QImage editedImage()const;
+    QImage convertedImage()const;
 
     PageLabel       *pageLabel();
     const PageLabel *pageLabel()const;
