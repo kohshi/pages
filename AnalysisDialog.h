@@ -32,12 +32,11 @@ public:
     int levelHigh()const;
     double rotate()const;
     enum EvenOdd filterPage()const;
-
-    void setPage(const Page &page);
-
     bool    applyThisOtherFiles()const;
     QString fromFileName()const;
     QString toFileName()const;
+
+    void setMainPage(const Page &page);
 
 signals:
     void changed();

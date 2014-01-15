@@ -312,7 +312,7 @@ void ePages::openAnalysisDialog(){
     if(ui->actionAnalysis->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
-        mpAnalysisDialog->setPage(*mpMainPage);
+        mpAnalysisDialog->setMainPage(*mpMainPage);
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
         mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
@@ -332,7 +332,7 @@ void ePages::openInspectorDialog(){
     if(ui->actionInspector->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("inspectorDialogLastPosition", mpInspectorDialog->pos()).toPoint();
-        mpInspectorDialog->setPage(*mpMainPage);
+        mpInspectorDialog->setMainPage(*mpMainPage);
         mpInspectorDialog->move(lastPos);
         mpInspectorDialog->show();
     } else {
@@ -528,11 +528,11 @@ void ePages::setMainLabel(Page &page){
     mpMainPage->pageLabel()->setLineWidth(3);
 
     if(ui->actionAnalysis->isChecked()){
-        mpAnalysisDialog->setPage(*mpMainPage);
+        mpAnalysisDialog->setMainPage(*mpMainPage);
     }
 
     if(ui->actionInspector->isChecked()){
-        mpInspectorDialog->setPage(*mpMainPage);
+        mpInspectorDialog->setMainPage(*mpMainPage);
     }
 }
 

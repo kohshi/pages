@@ -224,7 +224,7 @@ void AnalysisDialog::apply(){
     emit applied();
 }
 
-void AnalysisDialog::setPage(const Page &page){
+void AnalysisDialog::setMainPage(const Page &page){
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());

@@ -18,7 +18,7 @@ public:
     explicit InspectorDialog(QWidget *parent = 0);
     ~InspectorDialog();
 
-    void setPage(const Page &page);
+    void setMainPage(const Page &page);
     
 signals:
     void closed();
