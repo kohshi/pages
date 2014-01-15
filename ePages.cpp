@@ -61,6 +61,8 @@ ePages::ePages(QWidget *parent) :
     connect(ui->actionOneByOnePixelView, SIGNAL(triggered()), this, SLOT(oneByOnePixelView()));
     connect(ui->actionFitToWindow, SIGNAL(triggered()), this, SLOT(fitToWindow()));
 
+    connect(ui->mainGraphicsView, SIGNAL(cropRectChanged()), this, SLOT(updateCropRect()));
+
     setAcceptDrops(true);
 
     mpAnalysisDialog = 0;
@@ -205,11 +207,16 @@ void ePages::openXmlFile(QString xmlFileName){
         int levelHigh = page.attribute("levelHigh", "255").toInt();
         int levelLow =  page.attribute("levelLow", "0").toInt();
         double rotate = page.attribute("rotate", "0.0").toDouble();
+        int cropX = page.attribute("cropX", "0").toInt();
+        int cropY = page.attribute("cropY", "0").toInt();
+        int cropWidth = page.attribute("cropWidth", "0").toInt();
+        int cropHeight= page.attribute("cropHeight", "0").toInt();
         for(int j = 0; j < mPages.size(); j++){
             if(sourceFileName == mPages[j].fileName()){
                 mPages[j].setLevelHigh(levelHigh);
                 mPages[j].setLevelLow(levelLow);
                 mPages[j].setRotate(rotate);
+                mPages[j].setCropRect(QRect(cropX, cropY, cropWidth, cropHeight));
                 if(j == 0) setMainLabel(mPages[0]);
                 break;
             }
@@ -477,6 +484,10 @@ void ePages::saveXmlFile(QString fileName){
         writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
         writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
         writer.writeAttribute("rotate",  QString::number(mPages[i].rotate()));
+        writer.writeAttribute("cropX", QString::number(mPages[i].cropRect().x()));
+        writer.writeAttribute("cropY", QString::number(mPages[i].cropRect().y()));
+        writer.writeAttribute("cropWidth",  QString::number(mPages[i].cropRect().width()));
+        writer.writeAttribute("cropHeight", QString::number(mPages[i].cropRect().height()));
         writer.writeTextElement("src", mPages[i].fileName());
         writer.writeEndElement();//page
     }
@@ -516,7 +527,17 @@ void ePages::changeMainLabel(){
 }
 
 void ePages::setMainLabel(Page &page){
-    QImage image = page.convertedImage();
+    QImage image;
+    if(mpAnalysisDialog == 0){
+        image = *page.image();
+    }
+    else {
+        int high = mpAnalysisDialog->levelHigh();
+        int low = mpAnalysisDialog->levelLow();
+        double rot = mpAnalysisDialog->rotate();
+
+        image = Page::convertImage(page.image(), high, low, rot, QRect());
+    }
     QPixmap pixmap = QPixmap::fromImage(image);
     ui->mainGraphicsView->setPixmap(pixmap);
     Page *previousMainPage = mpMainPage;
@@ -543,7 +564,7 @@ void ePages::previewPagePreference(){
     int low = mpAnalysisDialog->levelLow();
     double rot = mpAnalysisDialog->rotate();
 
-    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot);
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
 
     QPixmap pixmap = QPixmap::fromImage(image);
     ui->mainGraphicsView->setPixmap(pixmap);
@@ -561,6 +582,7 @@ void ePages::applyPagePreference(){
     mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
     mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
     mpMainPage->setRotate(mpAnalysisDialog->rotate());
+    mpMainPage->setCropRect(mpAnalysisDialog->cropRect());
 
     if(mpAnalysisDialog->applyThisOtherFiles()){
         QList<Page>::Iterator it;
@@ -583,6 +605,7 @@ void ePages::applyPagePreference(){
                     it->setLevelHigh(mpAnalysisDialog->levelHigh());
                     it->setLevelLow(mpAnalysisDialog->levelLow());
                     it->setRotate(mpAnalysisDialog->rotate());
+                    it->setCropRect(mpAnalysisDialog->cropRect());
                 }
                 break;
             case Even:
@@ -592,6 +615,7 @@ void ePages::applyPagePreference(){
                         it->setLevelHigh(mpAnalysisDialog->levelHigh());
                         it->setLevelLow(mpAnalysisDialog->levelLow());
                         it->setRotate(mpAnalysisDialog->rotate());
+                        it->setCropRect(mpAnalysisDialog->cropRect());
                     }
                 }
                 break;
@@ -602,6 +626,7 @@ void ePages::applyPagePreference(){
                         it->setLevelHigh(mpAnalysisDialog->levelHigh());
                         it->setLevelLow(mpAnalysisDialog->levelLow());
                         it->setRotate(mpAnalysisDialog->rotate());
+                        it->setCropRect(mpAnalysisDialog->cropRect());
                     }
                 }
                 break;
@@ -616,7 +641,11 @@ void ePages::applyPagePreference(){
 
 
 void ePages::rejectPagePreference(){
-    QImage image = mpMainPage->convertedImage();
+    int high = mpAnalysisDialog->levelHigh();
+    int low = mpAnalysisDialog->levelLow();
+    double rot = mpAnalysisDialog->rotate();
+
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
     QPixmap pixmap = QPixmap::fromImage(image);
     ui->mainGraphicsView->setPixmap(pixmap);
 
@@ -689,4 +718,10 @@ void ePages::updateWinodowTitle(){
         title += "[" + mXmlFileName + "]";
     }
     setWindowTitle(title);
+}
+
+void ePages::updateCropRect(){
+    if(ui->actionAnalysis->isChecked()){
+        mpAnalysisDialog->setCropRect(ui->mainGraphicsView->cropRect().toRect());
+    }
 }

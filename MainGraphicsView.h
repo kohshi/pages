@@ -7,6 +7,8 @@ class QGraphicsRectItem;
 
 class MainGraphicsView : public QGraphicsView
 {
+    Q_OBJECT
+
 public:
     MainGraphicsView(QWidget * parent = 0);
 
@@ -15,6 +17,9 @@ public:
     QRectF cropRect()const;
 
     virtual bool event(QEvent *event);
+
+signals:
+    void cropRectChanged();
 
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);

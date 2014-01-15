@@ -31,12 +31,14 @@ public:
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
+    QRect cropRect()const;
     enum EvenOdd filterPage()const;
     bool    applyThisOtherFiles()const;
     QString fromFileName()const;
     QString toFileName()const;
 
     void setMainPage(const Page &page);
+    void setCropRect(QRect cropRect);
 
 signals:
     void changed();
@@ -54,6 +56,7 @@ private slots:
     void changeLevelHigh();
     void changeLevelLow();
     void changeRotate();
+    void changeCrop();
 
     void changeFromToComboBox(int state);
     void changeFromComboBox(int toIndex);

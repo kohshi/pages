@@ -61,6 +61,8 @@ private slots:
     void oneByOnePixelView();
     void fitToWindow();
 
+    void updateCropRect();
+
 private:
     void openFile(QString fileName);
     void openXmlFile(QString fileName);

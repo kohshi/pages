@@ -153,6 +153,9 @@ int AnalysisDialog::levelHigh()const{
 double AnalysisDialog::rotate()const{
     return (ui.rotate->isChecked()) ? (ui.rotateSpinBox->value()) : (0.);
 }
+QRect AnalysisDialog::cropRect()const{
+    return (ui.crop->isChecked()) ? (QRect(ui.cropX->value(), ui.cropY->value(), ui.cropWidth->value(), ui.cropHeight->value())) : (QRect());
+}
 
 enum EvenOdd AnalysisDialog::filterPage()const{
     enum EvenOdd filterPages[] = { All, Even, Odd };
@@ -164,20 +167,24 @@ void AnalysisDialog::changeLevelHigh(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeLevelLow(){
     changeSpinBoxLow(ui.sliderLow->value());
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeRotate(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
+}
+void AnalysisDialog::changeCrop(){
+    mpApplyButton->setEnabled(true);
+    emit changed();
 }
 
 void AnalysisDialog::changeFromToComboBox(int state){
@@ -230,6 +237,14 @@ void AnalysisDialog::setMainPage(const Page &page){
     setRotate(page.rotate());
     analyze(page.convertedImage());
     mpCurrentPage = &page;
+}
+
+void AnalysisDialog::setCropRect(QRect cropRect){
+    if(!ui.crop->isChecked()) return;
+    ui.cropX->setValue(cropRect.x());
+    ui.cropY->setValue(cropRect.y());
+    ui.cropWidth->setValue(cropRect.width());
+    ui.cropHeight->setValue(cropRect.height());
 }
 
 void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){

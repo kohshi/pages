@@ -24,7 +24,7 @@ MainGraphicsView::MainGraphicsView(QWidget * parent) : QGraphicsView(parent)
     setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
     setScene(mpMainScene);
 
-    mMargin = QPointF(20, 20);
+    mMargin = QPointF(50, 50);
 
     // Overlay
     mpCropRectItem = new QGraphicsRectItem(mpMainPixmapItem);
@@ -204,6 +204,7 @@ void MainGraphicsView::mouseMoveEvent(QMouseEvent* event) {
             QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
             mCropRect.setBottomRight(posItem);
             mpCropRectItem->setRect(mCropRect);
+            emit cropRectChanged();
         }
     }
     event->ignore();

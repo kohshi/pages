@@ -6,6 +6,7 @@ Page::Page()
     mLevelHigh = 255;
     mLevelLow = 0;
     mRotate = 0.0;
+    mCropRect = QRect();
 }
 
 void Page::setImage(QImage image){
@@ -21,7 +22,7 @@ const QImage *Page::image()const{
 }
 
 QImage Page::convertedImage()const{
-    return convertImage(&mImage, mLevelHigh, mLevelLow, mRotate);
+    return convertImage(&mImage, mLevelHigh, mLevelLow, mRotate, mCropRect);
 }
 
 const PageLabel *Page::pageLabel()const{
@@ -32,9 +33,9 @@ PageLabel *Page::pageLabel(){
     return mpPageLabel;
 }
 
-QImage Page::convertImage(const QImage *srcImage, int high, int low, double rotate){
+QImage Page::convertImage(const QImage *srcImage, int high, int low, double rotate, QRect cropRect){
 
-    if(high == 255 && low == 0 && rotate == 0.0) return *srcImage;
+    if(high == 255 && low == 0 && rotate == 0.0 && cropRect.isEmpty()) return *srcImage;
 
     QImage image(srcImage->size(), QImage::Format_RGB32);
 
@@ -60,5 +61,11 @@ QImage Page::convertImage(const QImage *srcImage, int high, int low, double rota
         }
     }
 
-    return image.transformed(QMatrix().rotate(rotate), Qt::SmoothTransformation);
+    QImage rotatedImage = image.transformed(QMatrix().rotate(rotate), Qt::SmoothTransformation);
+    if(cropRect.isEmpty()){
+        return rotatedImage;
+    }
+    else{
+        return rotatedImage.copy(cropRect);
+    }
 }
