@@ -4,6 +4,7 @@
 #include <QDropEvent>
 #include <QToolTip>
 #include <QPalette>
+#include <QGraphicsRectItem>
 
 #include <QSwipeGesture>
 #include <QPanGesture>
@@ -16,6 +17,19 @@ MainGraphicsView::MainGraphicsView(QWidget * parent) : QGraphicsView(parent)
     grabGesture(Qt::PanGesture);
     grabGesture(Qt::PinchGesture);
     grabGesture(Qt::SwipeGesture);
+
+    mpMainScene = new QGraphicsScene(this);
+    mpMainPixmapItem = new QGraphicsPixmapItem();
+    mpMainScene->addItem(mpMainPixmapItem);
+    setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+    setScene(mpMainScene);
+
+    mMargin = QPointF(20, 20);
+
+    // Overlay
+    mpCropRectItem = new QGraphicsRectItem(mpMainPixmapItem);
+    mpCropRectItem->setPen(QPen(QBrush(Qt::red), 4., Qt::DashLine));
+    mIsCropRectDragged = false;
 }
 
 
@@ -91,8 +105,8 @@ void MainGraphicsView::SetCenter(const QPointF& centerPoint){
     //Get the scene area
     QRectF sceneBounds = sceneRect();
 
-    double boundX = visibleArea.width() / 2.0;
-    double boundY = visibleArea.height() / 2.0;
+    double boundX = visibleArea.width() / 2.0 - mMargin.x();
+    double boundY = visibleArea.height() / 2.0 - mMargin.y();
     double boundWidth = sceneBounds.width() - 2.0 * boundX;
     double boundHeight = sceneBounds.height() - 2.0 * boundY;
 
@@ -142,6 +156,11 @@ void MainGraphicsView::mousePressEvent(QMouseEvent* event) {
     }
     else{
         setCursor(Qt::ArrowCursor);
+        QPointF posScene = mapToScene(event->pos());
+        QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
+        mCropRect = QRectF(posItem, posItem);
+        mpCropRectItem->setRect(mCropRect);
+        mIsCropRectDragged = true;
     }
     event->ignore();
 }
@@ -156,6 +175,11 @@ void MainGraphicsView::mouseReleaseEvent(QMouseEvent* event) {
     }
     else{
         setCursor(Qt::ArrowCursor);
+        QPointF posScene = mapToScene(event->pos());
+        QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
+        mCropRect.setBottomRight(posItem);
+        mpCropRectItem->setRect(mCropRect);
+        mIsCropRectDragged = false;
     }
     event->ignore();
 }
@@ -164,13 +188,23 @@ void MainGraphicsView::mouseReleaseEvent(QMouseEvent* event) {
 *Handles the mouse move event
 */
 void MainGraphicsView::mouseMoveEvent(QMouseEvent* event) {
-    if(!mLastPanPoint.isNull()) {
-        //Get how much we panned
-        QPointF delta = mapToScene(mLastPanPoint) - mapToScene(event->pos());
-        mLastPanPoint = event->pos();
+    if(event->modifiers() & Qt::ControlModifier){
+        if(!mLastPanPoint.isNull()) {
+            //Get how much we panned
+            QPointF delta = mapToScene(mLastPanPoint) - mapToScene(event->pos());
+            mLastPanPoint = event->pos();
 
-        //Update the center ie. do the pan
-        SetCenter(GetCenter() + delta);
+            //Update the center ie. do the pan
+            SetCenter(GetCenter() + delta);
+        }
+    }
+    else{
+        if(mIsCropRectDragged){
+            QPointF posScene = mapToScene(event->pos());
+            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
+            mCropRect.setBottomRight(posItem);
+            mpCropRectItem->setRect(mCropRect);
+        }
     }
     event->ignore();
 }
@@ -264,4 +298,9 @@ bool MainGraphicsView::event(QEvent *event){
     }
 
     return QGraphicsView::event(event);
+}
+
+void MainGraphicsView::setPixmap(const QPixmap &pixmap){
+    mpMainPixmapItem->setPixmap(pixmap);
+    setSceneRect(QRectF(-mMargin, QSize(pixmap.width() + mMargin.x(), pixmap.height() + mMargin.y())));
 }

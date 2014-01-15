@@ -79,8 +79,6 @@ private:
 
 private:
     Ui::ePages *ui;
-    QGraphicsScene *mpMainScene;
-    QGraphicsPixmapItem *mpMainPixmapItem;
 
     QList<Page>       mPages;
     QList<PageLabel*> mPageLabels;

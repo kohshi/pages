@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
+#include <QGraphicsRectItem>
 #include <QCloseEvent>
 #include <QSettings>
 #include <QBuffer>
@@ -44,12 +45,6 @@ ePages::ePages(QWidget *parent) :
 
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     setGeometry(settings.value("geometory", QRect(100, 100, 640, 480)).toRect());
-
-    mpMainScene = new QGraphicsScene(this);
-    mpMainPixmapItem = new QGraphicsPixmapItem();
-    mpMainScene->addItem(mpMainPixmapItem);
-    ui->mainGraphicsView->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-    ui->mainGraphicsView->setScene(mpMainScene);
 
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
@@ -523,8 +518,7 @@ void ePages::changeMainLabel(){
 void ePages::setMainLabel(Page &page){
     QImage image = page.convertedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
-    ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
+    ui->mainGraphicsView->setPixmap(pixmap);
     Page *previousMainPage = mpMainPage;
     mpMainPage =  &page;
 
@@ -552,7 +546,7 @@ void ePages::previewPagePreference(){
     QImage image = Page::convertImage(mpMainPage->image(), high, low, rot);
 
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
+    ui->mainGraphicsView->setPixmap(pixmap);
 }
 
 void ePages::acceptPagePreference(){
@@ -624,7 +618,7 @@ void ePages::applyPagePreference(){
 void ePages::rejectPagePreference(){
     QImage image = mpMainPage->convertedImage();
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
+    ui->mainGraphicsView->setPixmap(pixmap);
 
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
