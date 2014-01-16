@@ -155,12 +155,17 @@ void MainGraphicsView::mousePressEvent(QMouseEvent* event) {
         setCursor(Qt::ClosedHandCursor);
     }
     else{
-        setCursor(Qt::ArrowCursor);
-        QPointF posScene = mapToScene(event->pos());
-        QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
-        mCropRect = QRectF(posItem, posItem);
-        mpCropRectItem->setRect(mCropRect);
-        mIsCropRectDragged = true;
+        if(mIsCropRectEnabled){
+            QPointF posScene = mapToScene(event->pos());
+            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
+            mCropRect = QRectF(posItem, posItem);
+            mpCropRectItem->setRect(mCropRect);
+            mIsCropRectDragged = true;
+            setCursor(Qt::CrossCursor);
+        }
+        else{
+            setCursor(Qt::ArrowCursor);
+        }
     }
     event->ignore();
 }
@@ -174,12 +179,17 @@ void MainGraphicsView::mouseReleaseEvent(QMouseEvent* event) {
         mLastPanPoint = QPoint();
     }
     else{
-        setCursor(Qt::ArrowCursor);
-        QPointF posScene = mapToScene(event->pos());
-        QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
-        mCropRect.setBottomRight(posItem);
-        mpCropRectItem->setRect(mCropRect);
-        mIsCropRectDragged = false;
+        if(mIsCropRectEnabled){
+            QPointF posScene = mapToScene(event->pos());
+            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
+            mCropRect.setBottomRight(posItem);
+            mpCropRectItem->setRect(mCropRect);
+            mIsCropRectDragged = false;
+            setCursor(Qt::CrossCursor);
+        }
+        else{
+            setCursor(Qt::ArrowCursor);
+        }
     }
     event->ignore();
 }
@@ -304,4 +314,16 @@ bool MainGraphicsView::event(QEvent *event){
 void MainGraphicsView::setPixmap(const QPixmap &pixmap){
     mpMainPixmapItem->setPixmap(pixmap);
     setSceneRect(QRectF(-mMargin, QSize(pixmap.width() + mMargin.x(), pixmap.height() + mMargin.y())));
+}
+
+
+void MainGraphicsView::setCropRectEnabled(bool enabled){
+    mpCropRectItem->setVisible(enabled);
+    mIsCropRectEnabled = enabled;
+    if(enabled){
+        setCursor(Qt::CrossCursor);
+    }
+    else{
+        setCursor(Qt::ArrowCursor);
+    }
 }

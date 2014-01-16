@@ -55,8 +55,9 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
-    connect(ui.rotate, SIGNAL(clicked(bool)), this, SLOT(changeRotate()));
-    connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
+    connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
+    connect(ui.rotateSpinBox, SIGNAL(valueChanged()), this, SLOT(changeRotate()));
+    connect(ui.crop, SIGNAL(clicked()), this, SLOT(changeCrop()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
@@ -235,6 +236,20 @@ void AnalysisDialog::setMainPage(const Page &page){
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
+    ui.crop->setChecked(!page.cropRect().isEmpty());
+    if(!page.cropRect().isEmpty()){
+        QRect rect = page.cropRect();
+        ui.cropX->setValue(rect.x());
+        ui.cropY->setValue(rect.y());
+        ui.cropWidth->setValue(rect.width());
+        ui.cropHeight->setValue(rect.height());
+    }
+    else{
+        ui.cropX->setValue(0);
+        ui.cropY->setValue(0);
+        ui.cropWidth->setValue(0);
+        ui.cropHeight->setValue(0);
+    }
     analyze(page.convertedImage());
     mpCurrentPage = &page;
 }

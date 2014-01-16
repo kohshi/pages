@@ -31,6 +31,7 @@ public:
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
+    bool isCropRectEnabled()const;
     QRect cropRect()const;
     enum EvenOdd filterPage()const;
     bool    applyThisOtherFiles()const;
@@ -93,6 +94,9 @@ inline void AnalysisDialog::setLevelLow(int value){
 }
 inline void AnalysisDialog::setRotate(double rotate){
     ui.rotateSpinBox->setValue(rotate);
+}
+inline bool AnalysisDialog::isCropRectEnabled()const{
+    return ui.crop->isChecked();
 }
 
 #endif // ANALYSISDIALOG_H

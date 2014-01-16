@@ -319,6 +319,8 @@ void ePages::openAnalysisDialog(){
     if(ui->actionAnalysis->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
+        ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
+        ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
         mpAnalysisDialog->setMainPage(*mpMainPage);
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
         mpAnalysisDialog->move(lastPos);
@@ -549,6 +551,8 @@ void ePages::setMainLabel(Page &page){
     mpMainPage->pageLabel()->setLineWidth(3);
 
     if(ui->actionAnalysis->isChecked()){
+        ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
+        ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
         mpAnalysisDialog->setMainPage(*mpMainPage);
     }
 
@@ -563,6 +567,7 @@ void ePages::previewPagePreference(){
     int high = mpAnalysisDialog->levelHigh();
     int low = mpAnalysisDialog->levelLow();
     double rot = mpAnalysisDialog->rotate();
+    ui->mainGraphicsView->setCropRectEnabled(mpAnalysisDialog->isCropRectEnabled());
 
     QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
 

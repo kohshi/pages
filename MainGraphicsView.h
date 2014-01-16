@@ -13,6 +13,9 @@ public:
     MainGraphicsView(QWidget * parent = 0);
 
     void setPixmap(const QPixmap &pixmap);
+    void setCropRectEnabled(bool enabled);
+    void setCropRect(QRectF cropRect);
+
     double currentScale()const;
     QRectF cropRect()const;
 
@@ -51,6 +54,7 @@ private:
     QGraphicsRectItem *mpCropRectItem;
     QRectF mCropRect;
     bool mIsCropRectDragged;
+    bool mIsCropRectEnabled;
 };
 
 inline QPointF MainGraphicsView::GetCenter()const{
@@ -59,6 +63,10 @@ inline QPointF MainGraphicsView::GetCenter()const{
 
 inline QRectF MainGraphicsView::cropRect()const{
     return mCropRect;
+}
+
+inline void MainGraphicsView::setCropRect(QRectF cropRect){
+    mCropRect = cropRect;
 }
 
 #endif // MAINGRAPHICSVIEW_H
