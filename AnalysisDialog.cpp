@@ -52,7 +52,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevelLow()));
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
-    connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
+    connect(ui.applyToOtherFiles, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
@@ -72,8 +72,7 @@ AnalysisDialog::~AnalysisDialog()
 void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     ui.fromComboBox->clear();
     ui.toComboBox->clear();
-    ui.applyThisCheckBox->setChecked(false);
-    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
+    ui.applyToOtherFiles->setChecked(false);
     ui.filterPage->setCurrentIndex(0);
 
     for(int i = 0; i < pages.size(); i++){
@@ -83,8 +82,6 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     }
     ui.fromComboBox->setCurrentIndex(0);
     ui.toComboBox->setCurrentIndex(pages.size()-1);
-    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     mpApplyButton->setEnabled(false);
 }
 
@@ -189,9 +186,6 @@ void AnalysisDialog::changeCrop(){
 }
 
 void AnalysisDialog::changeFromToComboBox(int state){
-    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     mpApplyButton->setEnabled(true);
 }
 
@@ -207,8 +201,8 @@ QString AnalysisDialog::toFileName()const{
     return ui.toComboBox->currentText();
 }
 
-bool AnalysisDialog::applyThisOtherFiles()const{
-    return ui.applyThisCheckBox->isChecked();
+bool AnalysisDialog::applyToOtherFiles()const{
+    return ui.applyToOtherFiles->isChecked();
 }
 
 void AnalysisDialog::changeFromComboBox(int toIndex){

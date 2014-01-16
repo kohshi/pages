@@ -592,7 +592,7 @@ void ePages::applyPagePreference(){
     mpMainPage->setRotate(mpAnalysisDialog->rotate());
     mpMainPage->setCropRect(mpAnalysisDialog->cropRect());
 
-    if(mpAnalysisDialog->applyThisOtherFiles()){
+    if(mpAnalysisDialog->applyToOtherFiles()){
         QList<Page>::Iterator it;
         QList<Page>::Iterator from, to;
         enum EvenOdd evenOdd = mpAnalysisDialog->filterPage();

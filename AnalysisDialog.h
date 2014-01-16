@@ -34,7 +34,7 @@ public:
     bool isCropRectEnabled()const;
     QRect cropRect()const;
     enum EvenOdd filterPage()const;
-    bool    applyThisOtherFiles()const;
+    bool    applyToOtherFiles()const;
     QString fromFileName()const;
     QString toFileName()const;
 
