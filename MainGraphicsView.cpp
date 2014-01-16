@@ -157,11 +157,13 @@ void MainGraphicsView::mousePressEvent(QMouseEvent* event) {
     else{
         if(mIsCropRectEnabled){
             QPointF posScene = mapToScene(event->pos());
-            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
-            mCropRect = QRectF(posItem, posItem);
-            mpCropRectItem->setRect(mCropRect);
+            // When not manipulate crop rect mode, reset crop rect.
+            if(cursor().shape() == Qt::CrossCursor){
+                mCropRect = QRectF(posScene, posScene);
+                mpCropRectItem->setRect(mCropRect);
+                setCursor(Qt::SizeFDiagCursor);
+            }
             mIsCropRectDragged = true;
-            setCursor(Qt::CrossCursor);
         }
         else{
             setCursor(Qt::ArrowCursor);
@@ -180,10 +182,6 @@ void MainGraphicsView::mouseReleaseEvent(QMouseEvent* event) {
     }
     else{
         if(mIsCropRectEnabled){
-            QPointF posScene = mapToScene(event->pos());
-            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
-            mCropRect.setBottomRight(posItem);
-            mpCropRectItem->setRect(mCropRect);
             mIsCropRectDragged = false;
             setCursor(Qt::CrossCursor);
         }
@@ -209,12 +207,52 @@ void MainGraphicsView::mouseMoveEvent(QMouseEvent* event) {
         }
     }
     else{
-        if(mIsCropRectDragged){
-            QPointF posScene = mapToScene(event->pos());
-            QPointF posItem  = mpMainPixmapItem->mapFromScene(posScene);
-            mCropRect.setBottomRight(posItem);
-            mpCropRectItem->setRect(mCropRect);
-            emit cropRectChanged();
+        if(mIsCropRectEnabled){
+            QPoint posScene = mapToScene(event->pos()).toPoint();
+            QPoint tl = mCropRect.topLeft().toPoint();
+            QPoint br = mCropRect.bottomRight().toPoint();
+            if(mIsCropRectDragged){
+                QPointF posScene = mapToScene(event->pos());
+                bool isLeft = abs(posScene.x() - tl.x()) < abs(posScene.x() - br.x());
+                bool isTop  = abs(posScene.y() - tl.y()) < abs(posScene.y() - br.y());
+
+                switch(cursor().shape()){
+                case Qt::SizeFDiagCursor:
+                    isTop ? mCropRect.setTopLeft(posScene) : mCropRect.setBottomRight(posScene);
+                    break;
+                case Qt::SizeBDiagCursor:
+                    isTop ? mCropRect.setTopRight(posScene) : mCropRect.setBottomLeft(posScene);
+                    break;
+                case Qt::SizeHorCursor:
+                    isLeft ? mCropRect.setLeft(posScene.x()) : mCropRect.setRight(posScene.x());
+                    break;
+                case Qt::SizeVerCursor:
+                    isTop ? mCropRect.setTop(posScene.y()) : mCropRect.setBottom(posScene.y());
+                    break;
+                }
+                mpCropRectItem->setRect(mCropRect);
+                emit cropRectChanged();
+            }
+            else{
+                const int margin = 10;
+                bool isLeft = abs(posScene.x() - tl.x()) < margin;
+                bool isTop  = abs(posScene.y() - tl.y()) < margin;
+                bool isRight= abs(posScene.x() - br.x()) < margin;
+                bool isBottom= abs(posScene.y() - br.y()) < margin;
+                if((isLeft && isTop) || (isRight && isBottom)){
+                    setCursor(Qt::SizeFDiagCursor);
+                }
+                else if((isRight && isTop) || (isLeft && isBottom)){
+                    setCursor(Qt::SizeBDiagCursor);
+                }
+                else if(isLeft || isRight){
+                    setCursor(Qt::SizeHorCursor);
+                }
+                else if(isTop || isBottom){
+                    setCursor(Qt::SizeVerCursor);
+                }
+                else setCursor(Qt::CrossCursor);
+            }
         }
     }
     event->ignore();
