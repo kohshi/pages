@@ -35,6 +35,8 @@ protected:
     virtual void keyPressEvent(QKeyEvent *event);
 
     virtual void closeEvent(QCloseEvent *event);
+
+    virtual bool eventFilter(QObject *obj, QEvent *event);
     
 private slots:
     // File

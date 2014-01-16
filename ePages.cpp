@@ -65,6 +65,8 @@ ePages::ePages(QWidget *parent) :
 
     setAcceptDrops(true);
 
+    ui->listScrollArea->installEventFilter(this);
+
     mpAnalysisDialog = 0;
     mpInspectorDialog = 0;
     mpMainPage = 0;
@@ -549,6 +551,7 @@ void ePages::setMainLabel(Page &page){
     if(previousMainPage != 0) previousMainPage->pageLabel()->setFrameStyle(QFrame::NoFrame);
     mpMainPage->pageLabel()->setFrameStyle(QFrame::Panel | QFrame::Plain);
     mpMainPage->pageLabel()->setLineWidth(3);
+    ui->listScrollArea->ensureWidgetVisible(mpMainPage->pageLabel());
 
     if(ui->actionAnalysis->isChecked()){
         ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
@@ -729,4 +732,32 @@ void ePages::updateCropRect(){
     if(ui->actionAnalysis->isChecked()){
         mpAnalysisDialog->setCropRect(ui->mainGraphicsView->cropRect().toRect());
     }
+}
+
+bool ePages::eventFilter(QObject *obj, QEvent *event){
+    if (event->type() == QEvent::KeyPress) {
+         QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
+         for(int i = 0; i < mPages.size(); i++){
+             if(mpMainPage == &mPages[i]){
+                 switch(keyEvent->key()){
+                 case Qt::Key_Down:
+                     if(i+1 < mPages.size()){
+                         setMainLabel(mPages[i+1]);
+                     }
+                     break;
+                 case Qt::Key_Up:
+                     if(i-1 >= 0){
+                         setMainLabel(mPages[i-1]);
+                     }
+                     break;
+                 default: break;
+                 }
+                 break;
+             }
+         }
+         return true;
+     } else {
+         // standard event processing
+         return QObject::eventFilter(obj, event);
+     }
 }
