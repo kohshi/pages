@@ -53,11 +53,15 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
     connect(ui.applyToOtherFiles, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
+    connect(ui.crop, SIGNAL(clicked()), this, SLOT(changeCrop()));
+    connect(ui.cropX, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropY, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropWidth, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropHeight, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
     connect(ui.rotateSpinBox, SIGNAL(valueChanged()), this, SLOT(changeRotate()));
-    connect(ui.crop, SIGNAL(clicked()), this, SLOT(changeCrop()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));

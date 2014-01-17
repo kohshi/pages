@@ -570,6 +570,7 @@ void ePages::previewPagePreference(){
     int high = mpAnalysisDialog->levelHigh();
     int low = mpAnalysisDialog->levelLow();
     double rot = mpAnalysisDialog->rotate();
+    ui->mainGraphicsView->setCropRect(mpAnalysisDialog->cropRect());
     ui->mainGraphicsView->setCropRectEnabled(mpAnalysisDialog->isCropRectEnabled());
 
     QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());

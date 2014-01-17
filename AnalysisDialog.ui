@@ -44,6 +44,9 @@
        </item>
        <item row="0" column="0">
         <widget class="QSpinBox" name="spinBoxHigh">
+         <property name="keyboardTracking">
+          <bool>false</bool>
+         </property>
          <property name="maximum">
           <number>255</number>
          </property>
@@ -54,6 +57,9 @@
        </item>
        <item row="1" column="0">
         <widget class="QSpinBox" name="spinBoxLow">
+         <property name="keyboardTracking">
+          <bool>false</bool>
+         </property>
          <property name="maximum">
           <number>255</number>
          </property>
@@ -91,6 +97,9 @@
          </property>
          <item>
           <widget class="QDoubleSpinBox" name="rotateSpinBox">
+           <property name="keyboardTracking">
+            <bool>false</bool>
+           </property>
            <property name="suffix">
             <string extracomment=" degrees"/>
            </property>
@@ -168,6 +177,9 @@
          </item>
          <item>
           <widget class="QSpinBox" name="cropX">
+           <property name="keyboardTracking">
+            <bool>false</bool>
+           </property>
            <property name="maximum">
             <number>65536</number>
            </property>
@@ -182,6 +194,9 @@
          </item>
          <item>
           <widget class="QSpinBox" name="cropY">
+           <property name="keyboardTracking">
+            <bool>false</bool>
+           </property>
            <property name="maximum">
             <number>65536</number>
            </property>
@@ -196,6 +211,9 @@
          </item>
          <item>
           <widget class="QSpinBox" name="cropWidth">
+           <property name="keyboardTracking">
+            <bool>false</bool>
+           </property>
            <property name="maximum">
             <number>65536</number>
            </property>
@@ -210,6 +228,9 @@
          </item>
          <item>
           <widget class="QSpinBox" name="cropHeight">
+           <property name="keyboardTracking">
+            <bool>false</bool>
+           </property>
            <property name="maximum">
             <number>65536</number>
            </property>
@@ -246,7 +267,7 @@
        <property name="checked">
         <bool>false</bool>
        </property>
-       <widget class="QWidget" name="">
+       <widget class="QWidget" name="layoutWidget">
         <property name="geometry">
          <rect>
           <x>10</x>

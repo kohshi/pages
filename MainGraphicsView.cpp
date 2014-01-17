@@ -255,6 +255,7 @@ void MainGraphicsView::mouseMoveEvent(QMouseEvent* event) {
                     }
                     else setCursor(Qt::CrossCursor);
                 }
+                else setCursor(Qt::CrossCursor);
             }
         }
     }
@@ -272,6 +273,17 @@ void MainGraphicsView::resizeEvent(QResizeEvent* event){
 
     //Call the subclass resize so the scrollbars are updated correctly
     QGraphicsView::resizeEvent(event);
+}
+
+void MainGraphicsView::focusInEvent(QFocusEvent *event){
+    mIsCropRectEnabled ? setCursor(Qt::CrossCursor) : setCursor(Qt::ArrowCursor);
+    QGraphicsView::focusInEvent(event);
+}
+
+void MainGraphicsView::focusOutEvent(QFocusEvent *event){
+    mIsCropRectDragged = false;
+    setCursor(Qt::ArrowCursor);
+    QGraphicsView::focusOutEvent(event);
 }
 
 double MainGraphicsView::currentScale()const{
@@ -357,9 +369,15 @@ void MainGraphicsView::setPixmap(const QPixmap &pixmap){
     setSceneRect(QRectF(-mMargin, QSize(pixmap.width() + mMargin.x(), pixmap.height() + mMargin.y())));
 }
 
+void MainGraphicsView::setCropRect(QRectF cropRect){
+    mCropRect = cropRect;
+    mpCropRectItem->setVisible(mIsCropRectEnabled);
+    mpCropRectItem->setRect(mCropRect);
+}
 
 void MainGraphicsView::setCropRectEnabled(bool enabled){
     mpCropRectItem->setVisible(enabled);
+    mpCropRectItem->setRect(mCropRect);
     mIsCropRectEnabled = enabled;
     if(enabled){
         setCursor(Qt::CrossCursor);

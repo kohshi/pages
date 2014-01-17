@@ -38,6 +38,9 @@ protected:
 
     virtual void resizeEvent(QResizeEvent *event);
 
+    virtual void focusInEvent(QFocusEvent *event);
+    virtual void focusOutEvent(QFocusEvent *event);
+
 private:
     void SetCenter(const QPointF& centerPoint);
     QPointF GetCenter()const;
@@ -63,10 +66,6 @@ inline QPointF MainGraphicsView::GetCenter()const{
 
 inline QRectF MainGraphicsView::cropRect()const{
     return mCropRect;
-}
-
-inline void MainGraphicsView::setCropRect(QRectF cropRect){
-    mCropRect = cropRect;
 }
 
 #endif // MAINGRAPHICSVIEW_H
