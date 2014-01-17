@@ -31,13 +31,15 @@ public:
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
+    bool isCropRectEnabled()const;
+    QRect cropRect()const;
     enum EvenOdd filterPage()const;
-
-    void setPage(const Page &page);
-
-    bool    applyThisOtherFiles()const;
+    bool    applyToOtherFiles()const;
     QString fromFileName()const;
     QString toFileName()const;
+
+    void setMainPage(const Page &page);
+    void setCropRect(QRect cropRect);
 
 signals:
     void changed();
@@ -55,8 +57,9 @@ private slots:
     void changeLevelHigh();
     void changeLevelLow();
     void changeRotate();
+    void changeCrop();
 
-    void changeFromToComboBox(int state);
+    void changeFromToComboBox(bool checked);
     void changeFromComboBox(int toIndex);
     void changeToComboBox(int fromIndex);
 
@@ -91,6 +94,9 @@ inline void AnalysisDialog::setLevelLow(int value){
 }
 inline void AnalysisDialog::setRotate(double rotate){
     ui.rotateSpinBox->setValue(rotate);
+}
+inline bool AnalysisDialog::isCropRectEnabled()const{
+    return ui.crop->isChecked();
 }
 
 #endif // ANALYSISDIALOG_H

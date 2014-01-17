@@ -48,14 +48,20 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
-    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevelHigh()));
-    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevelLow()));
+    connect(ui.sliderHigh, SIGNAL(valueChanged(int)), this, SLOT(changeLevelHigh()));
+    connect(ui.sliderLow,  SIGNAL(valueChanged(int)), this, SLOT(changeLevelLow()));
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
-    connect(ui.applyThisCheckBox, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
+    connect(ui.applyToOtherFiles, SIGNAL(clicked(bool)), this, SLOT(changeFromToComboBox(bool)));
+    connect(ui.crop, SIGNAL(clicked()), this, SLOT(changeCrop()));
+    connect(ui.cropX, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropY, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropWidth, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
+    connect(ui.cropHeight, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
-    connect(ui.rotateSpinBox, SIGNAL(valueChanged(double)), this, SLOT(changeRotate()));
+    connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
+    connect(ui.rotateSpinBox, SIGNAL(editingFinished()), this, SLOT(changeRotate()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
@@ -70,8 +76,7 @@ AnalysisDialog::~AnalysisDialog()
 void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     ui.fromComboBox->clear();
     ui.toComboBox->clear();
-    ui.applyThisCheckBox->setChecked(false);
-    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
+    ui.applyToOtherFiles->setChecked(false);
     ui.filterPage->setCurrentIndex(0);
 
     for(int i = 0; i < pages.size(); i++){
@@ -81,8 +86,6 @@ void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
     }
     ui.fromComboBox->setCurrentIndex(0);
     ui.toComboBox->setCurrentIndex(pages.size()-1);
-    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
     mpApplyButton->setEnabled(false);
 }
 
@@ -150,7 +153,10 @@ int AnalysisDialog::levelHigh()const{
     return ui.sliderHigh->value();
 }
 double AnalysisDialog::rotate()const{
-    return ui.rotateSpinBox->value();
+    return (ui.rotate->isChecked()) ? (ui.rotateSpinBox->value()) : (0.);
+}
+QRect AnalysisDialog::cropRect()const{
+    return (ui.crop->isChecked()) ? (QRect(ui.cropX->value(), ui.cropY->value(), ui.cropWidth->value(), ui.cropHeight->value())) : (QRect());
 }
 
 enum EvenOdd AnalysisDialog::filterPage()const{
@@ -163,26 +169,27 @@ void AnalysisDialog::changeLevelHigh(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeLevelLow(){
     changeSpinBoxLow(ui.sliderLow->value());
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeRotate(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
-    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate()), autoAxisScale);
+    analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
+}
+void AnalysisDialog::changeCrop(){
+    mpApplyButton->setEnabled(true);
+    emit changed();
 }
 
-void AnalysisDialog::changeFromToComboBox(int state){
-    ui.filterPage->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.fromComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
-    ui.toComboBox->setEnabled(ui.applyThisCheckBox->isChecked());
+void AnalysisDialog::changeFromToComboBox(bool checked){
     mpApplyButton->setEnabled(true);
 }
 
@@ -198,8 +205,8 @@ QString AnalysisDialog::toFileName()const{
     return ui.toComboBox->currentText();
 }
 
-bool AnalysisDialog::applyThisOtherFiles()const{
-    return ui.applyThisCheckBox->isChecked();
+bool AnalysisDialog::applyToOtherFiles()const{
+    return ui.applyToOtherFiles->isChecked();
 }
 
 void AnalysisDialog::changeFromComboBox(int toIndex){
@@ -223,12 +230,34 @@ void AnalysisDialog::apply(){
     emit applied();
 }
 
-void AnalysisDialog::setPage(const Page &page){
+void AnalysisDialog::setMainPage(const Page &page){
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
-    analyze(page.editedImage());
+    ui.crop->setChecked(!page.cropRect().isEmpty());
+    if(!page.cropRect().isEmpty()){
+        QRect rect = page.cropRect();
+        ui.cropX->setValue(rect.x());
+        ui.cropY->setValue(rect.y());
+        ui.cropWidth->setValue(rect.width());
+        ui.cropHeight->setValue(rect.height());
+    }
+    else{
+        ui.cropX->setValue(0);
+        ui.cropY->setValue(0);
+        ui.cropWidth->setValue(0);
+        ui.cropHeight->setValue(0);
+    }
+    analyze(page.convertedImage());
     mpCurrentPage = &page;
+}
+
+void AnalysisDialog::setCropRect(QRect cropRect){
+    if(!ui.crop->isChecked()) return;
+    ui.cropX->setValue(cropRect.x());
+    ui.cropY->setValue(cropRect.y());
+    ui.cropWidth->setValue(cropRect.width());
+    ui.cropHeight->setValue(cropRect.height());
 }
 
 void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){

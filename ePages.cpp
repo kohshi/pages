@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QGraphicsScene>
 #include <QGraphicsPixmapItem>
+#include <QGraphicsRectItem>
 #include <QCloseEvent>
 #include <QSettings>
 #include <QBuffer>
@@ -45,12 +46,6 @@ ePages::ePages(QWidget *parent) :
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     setGeometry(settings.value("geometory", QRect(100, 100, 640, 480)).toRect());
 
-    mpMainScene = new QGraphicsScene(this);
-    mpMainPixmapItem = new QGraphicsPixmapItem();
-    mpMainScene->addItem(mpMainPixmapItem);
-    ui->mainGraphicsView->setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-    ui->mainGraphicsView->setScene(mpMainScene);
-
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
     connect(ui->actionExportJpg, SIGNAL(triggered()), this, SLOT(openExportDirDialog()));
@@ -66,7 +61,11 @@ ePages::ePages(QWidget *parent) :
     connect(ui->actionOneByOnePixelView, SIGNAL(triggered()), this, SLOT(oneByOnePixelView()));
     connect(ui->actionFitToWindow, SIGNAL(triggered()), this, SLOT(fitToWindow()));
 
+    connect(ui->mainGraphicsView, SIGNAL(cropRectChanged()), this, SLOT(updateCropRect()));
+
     setAcceptDrops(true);
+
+    ui->listScrollArea->installEventFilter(this);
 
     mpAnalysisDialog = 0;
     mpInspectorDialog = 0;
@@ -210,11 +209,16 @@ void ePages::openXmlFile(QString xmlFileName){
         int levelHigh = page.attribute("levelHigh", "255").toInt();
         int levelLow =  page.attribute("levelLow", "0").toInt();
         double rotate = page.attribute("rotate", "0.0").toDouble();
+        int cropX = page.attribute("cropX", "0").toInt();
+        int cropY = page.attribute("cropY", "0").toInt();
+        int cropWidth = page.attribute("cropWidth", "0").toInt();
+        int cropHeight= page.attribute("cropHeight", "0").toInt();
         for(int j = 0; j < mPages.size(); j++){
             if(sourceFileName == mPages[j].fileName()){
                 mPages[j].setLevelHigh(levelHigh);
                 mPages[j].setLevelLow(levelLow);
                 mPages[j].setRotate(rotate);
+                mPages[j].setCropRect(QRect(cropX, cropY, cropWidth, cropHeight));
                 if(j == 0) setMainLabel(mPages[0]);
                 break;
             }
@@ -317,7 +321,9 @@ void ePages::openAnalysisDialog(){
     if(ui->actionAnalysis->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("analysisDialogLastPosition", mpAnalysisDialog->pos()).toPoint();
-        mpAnalysisDialog->setPage(*mpMainPage);
+        ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
+        ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
+        mpAnalysisDialog->setMainPage(*mpMainPage);
         mpAnalysisDialog->open(*mpMainPage->image(), mPages);
         mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
@@ -337,7 +343,7 @@ void ePages::openInspectorDialog(){
     if(ui->actionInspector->isChecked()){
         QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
         QPoint lastPos = settings.value("inspectorDialogLastPosition", mpInspectorDialog->pos()).toPoint();
-        mpInspectorDialog->setPage(*mpMainPage);
+        mpInspectorDialog->setMainPage(*mpMainPage);
         mpInspectorDialog->move(lastPos);
         mpInspectorDialog->show();
     } else {
@@ -380,7 +386,7 @@ void ePages::exportPagesAsJpg(QString dirName){
     progressDialog.show();
 
     for(int i = 0; i < mPages.size(); i++){
-        QImage image = mPages[i].editedImage();
+        QImage image = mPages[i].convertedImage();
 
         // fill white transparent pixels
         for(int j = 0; j < image.height(); j++){
@@ -419,7 +425,7 @@ void ePages::exportPagesAsZip(QString fileName){
     for(int i = 0; i < mPages.size(); i++){
         file.open(QIODevice::WriteOnly, QuaZipNewInfo(fileInfo.baseName() + "/" + mPages[i].fileName()));
 
-        QImage image = mPages[i].editedImage();
+        QImage image = mPages[i].convertedImage();
 
         // fill white transparent pixels
         for(int j = 0; j < image.height(); j++){
@@ -482,6 +488,10 @@ void ePages::saveXmlFile(QString fileName){
         writer.writeAttribute("levelHigh", QString::number(mPages[i].levelHigh()));
         writer.writeAttribute("levelLow",  QString::number(mPages[i].levelLow()));
         writer.writeAttribute("rotate",  QString::number(mPages[i].rotate()));
+        writer.writeAttribute("cropX", QString::number(mPages[i].cropRect().x()));
+        writer.writeAttribute("cropY", QString::number(mPages[i].cropRect().y()));
+        writer.writeAttribute("cropWidth",  QString::number(mPages[i].cropRect().width()));
+        writer.writeAttribute("cropHeight", QString::number(mPages[i].cropRect().height()));
         writer.writeTextElement("src", mPages[i].fileName());
         writer.writeEndElement();//page
     }
@@ -521,10 +531,19 @@ void ePages::changeMainLabel(){
 }
 
 void ePages::setMainLabel(Page &page){
-    QImage image = page.editedImage();
+    QImage image;
+    if(mpAnalysisDialog == 0){
+        image = *page.image();
+    }
+    else {
+        int high = mpAnalysisDialog->levelHigh();
+        int low = mpAnalysisDialog->levelLow();
+        double rot = mpAnalysisDialog->rotate();
+
+        image = Page::convertImage(page.image(), high, low, rot, QRect());
+    }
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
-    ui->mainGraphicsView->setSceneRect(0, 0, pixmap.width(), pixmap.height());
+    ui->mainGraphicsView->setPixmap(pixmap);
     Page *previousMainPage = mpMainPage;
     mpMainPage =  &page;
 
@@ -532,13 +551,16 @@ void ePages::setMainLabel(Page &page){
     if(previousMainPage != 0) previousMainPage->pageLabel()->setFrameStyle(QFrame::NoFrame);
     mpMainPage->pageLabel()->setFrameStyle(QFrame::Panel | QFrame::Plain);
     mpMainPage->pageLabel()->setLineWidth(3);
+    ui->listScrollArea->ensureWidgetVisible(mpMainPage->pageLabel());
 
     if(ui->actionAnalysis->isChecked()){
-        mpAnalysisDialog->setPage(*mpMainPage);
+        ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
+        ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
+        mpAnalysisDialog->setMainPage(*mpMainPage);
     }
 
     if(ui->actionInspector->isChecked()){
-        mpInspectorDialog->setPage(*mpMainPage);
+        mpInspectorDialog->setMainPage(*mpMainPage);
     }
 }
 
@@ -548,11 +570,13 @@ void ePages::previewPagePreference(){
     int high = mpAnalysisDialog->levelHigh();
     int low = mpAnalysisDialog->levelLow();
     double rot = mpAnalysisDialog->rotate();
+    ui->mainGraphicsView->setCropRectEnabled(mpAnalysisDialog->isCropRectEnabled());
+    ui->mainGraphicsView->setCropRect(mpAnalysisDialog->cropRect());
 
-    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot);
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
 
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
+    ui->mainGraphicsView->setPixmap(pixmap);
 }
 
 void ePages::acceptPagePreference(){
@@ -567,8 +591,9 @@ void ePages::applyPagePreference(){
     mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
     mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
     mpMainPage->setRotate(mpAnalysisDialog->rotate());
+    mpMainPage->setCropRect(mpAnalysisDialog->cropRect());
 
-    if(mpAnalysisDialog->applyThisOtherFiles()){
+    if(mpAnalysisDialog->applyToOtherFiles()){
         QList<Page>::Iterator it;
         QList<Page>::Iterator from, to;
         enum EvenOdd evenOdd = mpAnalysisDialog->filterPage();
@@ -589,6 +614,7 @@ void ePages::applyPagePreference(){
                     it->setLevelHigh(mpAnalysisDialog->levelHigh());
                     it->setLevelLow(mpAnalysisDialog->levelLow());
                     it->setRotate(mpAnalysisDialog->rotate());
+                    it->setCropRect(mpAnalysisDialog->cropRect());
                 }
                 break;
             case Even:
@@ -598,6 +624,7 @@ void ePages::applyPagePreference(){
                         it->setLevelHigh(mpAnalysisDialog->levelHigh());
                         it->setLevelLow(mpAnalysisDialog->levelLow());
                         it->setRotate(mpAnalysisDialog->rotate());
+                        it->setCropRect(mpAnalysisDialog->cropRect());
                     }
                 }
                 break;
@@ -608,6 +635,7 @@ void ePages::applyPagePreference(){
                         it->setLevelHigh(mpAnalysisDialog->levelHigh());
                         it->setLevelLow(mpAnalysisDialog->levelLow());
                         it->setRotate(mpAnalysisDialog->rotate());
+                        it->setCropRect(mpAnalysisDialog->cropRect());
                     }
                 }
                 break;
@@ -622,9 +650,13 @@ void ePages::applyPagePreference(){
 
 
 void ePages::rejectPagePreference(){
-    QImage image = mpMainPage->editedImage();
+    int high = mpAnalysisDialog->levelHigh();
+    int low = mpAnalysisDialog->levelLow();
+    double rot = mpAnalysisDialog->rotate();
+
+    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
     QPixmap pixmap = QPixmap::fromImage(image);
-    mpMainPixmapItem->setPixmap(pixmap);
+    ui->mainGraphicsView->setPixmap(pixmap);
 
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
@@ -695,4 +727,38 @@ void ePages::updateWinodowTitle(){
         title += "[" + mXmlFileName + "]";
     }
     setWindowTitle(title);
+}
+
+void ePages::updateCropRect(){
+    if(ui->actionAnalysis->isChecked()){
+        mpAnalysisDialog->setCropRect(ui->mainGraphicsView->cropRect().toRect());
+    }
+}
+
+bool ePages::eventFilter(QObject *obj, QEvent *event){
+    if (event->type() == QEvent::KeyPress) {
+         QKeyEvent *keyEvent = static_cast<QKeyEvent *>(event);
+         for(int i = 0; i < mPages.size(); i++){
+             if(mpMainPage == &mPages[i]){
+                 switch(keyEvent->key()){
+                 case Qt::Key_Down:
+                     if(i+1 < mPages.size()){
+                         setMainLabel(mPages[i+1]);
+                     }
+                     break;
+                 case Qt::Key_Up:
+                     if(i-1 >= 0){
+                         setMainLabel(mPages[i-1]);
+                     }
+                     break;
+                 default: break;
+                 }
+                 break;
+             }
+         }
+         return true;
+     } else {
+         // standard event processing
+         return QObject::eventFilter(obj, event);
+     }
 }

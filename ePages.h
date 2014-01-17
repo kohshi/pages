@@ -35,6 +35,8 @@ protected:
     virtual void keyPressEvent(QKeyEvent *event);
 
     virtual void closeEvent(QCloseEvent *event);
+
+    virtual bool eventFilter(QObject *obj, QEvent *event);
     
 private slots:
     // File
@@ -61,6 +63,8 @@ private slots:
     void oneByOnePixelView();
     void fitToWindow();
 
+    void updateCropRect();
+
 private:
     void openFile(QString fileName);
     void openXmlFile(QString fileName);
@@ -77,12 +81,8 @@ private:
 
     void setMainLabel(Page &page);
 
-    QImage convertImage(const QImage *image, int high, int low);
-
 private:
     Ui::ePages *ui;
-    QGraphicsScene *mpMainScene;
-    QGraphicsPixmapItem *mpMainPixmapItem;
 
     QList<Page>       mPages;
     QList<PageLabel*> mPageLabels;

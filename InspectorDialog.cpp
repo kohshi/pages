@@ -28,7 +28,7 @@ InspectorDialog::~InspectorDialog()
     delete ui;
 }
 
-void InspectorDialog::setPage(const Page &page){
+void InspectorDialog::setMainPage(const Page &page){
     mpModel->clear();
 
     mpModel->setItem(0, 0, new QStandardItem(QString("FileName: ")));

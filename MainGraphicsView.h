@@ -3,14 +3,26 @@
 
 #include <QGraphicsView>
 
+class QGraphicsRectItem;
+
 class MainGraphicsView : public QGraphicsView
 {
+    Q_OBJECT
+
 public:
     MainGraphicsView(QWidget * parent = 0);
 
+    void setPixmap(const QPixmap &pixmap);
+    void setCropRectEnabled(bool enabled);
+    void setCropRect(QRectF cropRect);
+
     double currentScale()const;
+    QRectF cropRect()const;
 
     virtual bool event(QEvent *event);
+
+signals:
+    void cropRectChanged();
 
 protected:
     virtual void dragEnterEvent(QDragEnterEvent *event);
@@ -22,22 +34,38 @@ protected:
     virtual void wheelEvent(QWheelEvent *event);
 
     virtual void keyPressEvent(QKeyEvent *event);
+    virtual void keyReleaseEvent(QKeyEvent *event);
 
     virtual void resizeEvent(QResizeEvent *event);
+
+    virtual void focusInEvent(QFocusEvent *event);
+    virtual void focusOutEvent(QFocusEvent *event);
 
 private:
     void SetCenter(const QPointF& centerPoint);
     QPointF GetCenter()const;
 
 private:
+    QGraphicsScene *mpMainScene;
+    QGraphicsPixmapItem *mpMainPixmapItem;
     //Holds the current centerpoint for the view, used for panning and zooming
     QPointF mCurrentCenterPoint;
     //From panning the view
     QPoint mLastPanPoint;
+
+    QPointF mMargin;
+    QGraphicsRectItem *mpCropRectItem;
+    QRectF mCropRect;
+    bool mIsCropRectDragged;
+    bool mIsCropRectEnabled;
 };
 
 inline QPointF MainGraphicsView::GetCenter()const{
     return mCurrentCenterPoint;
+}
+
+inline QRectF MainGraphicsView::cropRect()const{
+    return mCropRect;
 }
 
 #endif // MAINGRAPHICSVIEW_H
