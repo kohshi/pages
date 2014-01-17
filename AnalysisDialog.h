@@ -59,7 +59,7 @@ private slots:
     void changeRotate();
     void changeCrop();
 
-    void changeFromToComboBox(int state);
+    void changeFromToComboBox(bool checked);
     void changeFromComboBox(int toIndex);
     void changeToComboBox(int fromIndex);
 

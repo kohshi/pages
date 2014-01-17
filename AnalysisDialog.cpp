@@ -48,11 +48,11 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
-    connect(ui.sliderHigh, SIGNAL(sliderReleased()), this, SLOT(changeLevelHigh()));
-    connect(ui.sliderLow,  SIGNAL(sliderReleased()), this, SLOT(changeLevelLow()));
+    connect(ui.sliderHigh, SIGNAL(valueChanged(int)), this, SLOT(changeLevelHigh()));
+    connect(ui.sliderLow,  SIGNAL(valueChanged(int)), this, SLOT(changeLevelLow()));
     connect(ui.spinBoxHigh, SIGNAL(editingFinished()), this, SLOT(changeSliderPositionHigh()));
     connect(ui.spinBoxLow,  SIGNAL(editingFinished()), this, SLOT(changeSliderPositionLow()));
-    connect(ui.applyToOtherFiles, SIGNAL(stateChanged(int)), this, SLOT(changeFromToComboBox(int)));
+    connect(ui.applyToOtherFiles, SIGNAL(clicked(bool)), this, SLOT(changeFromToComboBox(bool)));
     connect(ui.crop, SIGNAL(clicked()), this, SLOT(changeCrop()));
     connect(ui.cropX, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
     connect(ui.cropY, SIGNAL(editingFinished()), this, SLOT(changeCrop()));
@@ -61,7 +61,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.fromComboBox, SIGNAL(currentIndexChanged(int)), this, SLOT(changeToComboBox(int)));
     connect(ui.toComboBox,   SIGNAL(currentIndexChanged(int)), this, SLOT(changeFromComboBox(int)));
     connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
-    connect(ui.rotateSpinBox, SIGNAL(valueChanged()), this, SLOT(changeRotate()));
+    connect(ui.rotateSpinBox, SIGNAL(editingFinished()), this, SLOT(changeRotate()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
@@ -189,7 +189,7 @@ void AnalysisDialog::changeCrop(){
     emit changed();
 }
 
-void AnalysisDialog::changeFromToComboBox(int state){
+void AnalysisDialog::changeFromToComboBox(bool checked){
     mpApplyButton->setEnabled(true);
 }
 
