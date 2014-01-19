@@ -66,7 +66,7 @@ private slots:
     void updateCropRect();
 
 private:
-    void openFile(QString fileName);
+    void openFileOrDir(QString fileName);
     void openXmlFile(QString fileName);
     void openZipFile(QString fileName);
     void openDir(QString dirName);
@@ -81,6 +81,7 @@ private:
 
     void setMainLabel(Page &page);
 
+    QList<QString> supportedExtensions() const;
 private:
     Ui::ePages *ui;
 
@@ -96,5 +97,11 @@ private:
 
     static const double FIT_TO_WINDOW_MARGIN_FACTOR;
 };
+
+inline QList<QString> ePages::supportedExtensions()const{
+    QList<QString> list;
+    list << "jpg" << "png" << "jpeg" << "bmp";
+    return list;
+}
 
 #endif // EPAGES_H
