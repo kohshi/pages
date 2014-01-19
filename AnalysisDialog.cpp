@@ -17,6 +17,10 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpHistogramBars->setPen(QPen(Qt::gray));
     mpHistogramBars->setBrush(QBrush(Qt::gray));
     ui.histogram->addPlottable(mpHistogramBars);
+    ui.histogram->setInteraction(QCP::iRangeDrag, true);
+    ui.histogram->setInteraction(QCP::iRangeZoom, true);
+    ui.histogram->axisRect()->setRangeDrag(Qt::Vertical);
+    ui.histogram->axisRect()->setRangeZoom(Qt::Vertical);
 
     mpMouseTracer = new QCPItemTracer(ui.histogram);
     ui.histogram->addItem(mpMouseTracer);
@@ -45,6 +49,14 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     ui.sliderLow->setSliderPosition(0);
     ui.spinBoxHigh->setValue(ui.sliderHigh->value());
     ui.spinBoxLow->setValue(ui.sliderLow->value());
+    ui.rotate->setChecked(false);
+    ui.rotateSpinBox->setValue(0.);
+    ui.crop->setChecked(false);
+    ui.cropX->setValue(0);
+    ui.cropY->setValue(0);
+    ui.cropWidth->setValue(0);
+    ui.cropHeight->setValue(0);
+    ui.applyToOtherFiles->setChecked(false);
 
     connect(ui.sliderHigh, SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxHigh(int)));
     connect(ui.sliderLow,  SIGNAL(sliderMoved(int)), this, SLOT(changeSpinBoxLow(int)));
@@ -104,7 +116,13 @@ void AnalysisDialog::analyze(const QImage &image, bool axisAutoScale){
         }
     }
     mpHistogramBars->setData(keys, samples);
-    if(axisAutoScale) ui.histogram->rescaleAxes();
+    if(axisAutoScale){
+        int numPixels = image.width()*image.height();
+        ui.histogram->rescaleAxes();
+        if(ui.histogram->yAxis->range().upper > numPixels*0.1){
+            ui.histogram->yAxis->setRangeUpper(numPixels*0.1);
+        }
+    }
     ui.histogram->replot();
 }
 
