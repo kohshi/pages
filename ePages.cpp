@@ -79,7 +79,7 @@ ePages::~ePages()
     delete ui;
 }
 
-void ePages::openFile(QString fileName){
+void ePages::openFileOrDir(QString fileName){
 
     // reset
     mSourceName = mXmlFileName = "";
@@ -140,7 +140,7 @@ void ePages::openZipFile(QString fileName){
 
         QFileInfo fileInfo(file.getActualFileName());
         QString suffix = fileInfo.suffix().toLower();
-        if(fileInfo.isDir() || fileInfo.isHidden() || (suffix != "jpg" && suffix != "png")){
+        if(fileInfo.isDir() || fileInfo.isHidden() || !supportedExtensions().contains(suffix)){
             file.close();
             progressDialog.setValue(i);
             if(progressDialog.wasCanceled()){
@@ -200,7 +200,7 @@ void ePages::openXmlFile(QString xmlFileName){
     QString fileName = sources.at(0).toElement().text();
     QDomNodeList pages = root.elementsByTagName("page");
 
-    openFile(fileName);
+    openFileOrDir(fileName);
     mSourceName = fileName;
 
     for(int i = 0; i < pages.size(); i++){
@@ -248,7 +248,7 @@ void ePages::openDir(QString dirName){
     foreach(QFileInfo fileInfo, fileInfoList){
 
         QString suffix = fileInfo.suffix().toLower();
-        if(fileInfo.isDir() || fileInfo.isHidden() || (suffix != "jpg" && suffix != "png")){
+        if(fileInfo.isDir() || fileInfo.isHidden() || !supportedExtensions().contains(suffix)){
             progressDialog.setValue(progressCount++);
             if(progressDialog.wasCanceled()){
                 break;
@@ -302,7 +302,7 @@ void ePages::openFileDialog(){
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml)"));
 
-    openFile(fileName);
+    openFileOrDir(fileName);
 
     QFileInfo fileInfo(fileName);
     settings.setValue("lastOpenDir", fileInfo.absolutePath());
@@ -508,9 +508,9 @@ void ePages::dragEnterEvent(QDragEnterEvent *event){
 
 void ePages::dropEvent(QDropEvent *event){
     QUrl url = event->mimeData()->urls()[0];
-    QString fileName = url.toLocalFile();
+    QString fileOrDirName = url.toLocalFile();
 
-    openFile(fileName);
+    openFileOrDir(fileOrDirName);
 
     event->acceptProposedAction();
 }
