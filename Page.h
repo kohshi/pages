@@ -11,6 +11,7 @@ class Page
 {
 public:
     Page();
+    ~Page();
 
     void setLevelHigh(int levelHigh);
     void setLevelLow(int levelLow);

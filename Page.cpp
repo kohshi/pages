@@ -9,6 +9,10 @@ Page::Page()
     mCropRect = QRect();
 }
 
+Page::~Page()
+{
+}
+
 void Page::setImage(QImage image){
     mImage = image;
 }
