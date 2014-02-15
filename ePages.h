@@ -69,6 +69,7 @@ private:
     void openFileOrDir(QString fileName);
     void openXmlFile(QString fileName);
     void openZipFile(QString fileName);
+    void openPdfFile(QString fileName);
     void openDir(QString dirName);
 
     void exportPagesAsJpg(QString dirName);

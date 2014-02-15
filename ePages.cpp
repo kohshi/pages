@@ -5,6 +5,7 @@
 #include <quazip/quazip.h>
 #include <quazip/quazipfile.h>
 #include <quazip/quazipfileinfo.h>
+#include <poppler/qt4/poppler-qt4.h>
 
 #include "PageLabel.h"
 #include "AnalysisDialog.h"
@@ -104,6 +105,9 @@ void ePages::openFileOrDir(QString fileName){
     } else if(suffix == "zip" || suffix == "cbz"){
         openZipFile(fileName);
         mSourceName = fileName;
+    } else if(suffix == "pdf"){
+        openPdfFile(fileName);
+        mSourceName = fileName;
     } else if(suffix == "xml"){
         openXmlFile(fileName);
         mXmlFileName = fileName;
@@ -187,6 +191,64 @@ void ePages::openZipFile(QString fileName){
         }
     }
     zipFile.close();
+}
+
+void ePages::openPdfFile(QString fileName){
+    Poppler::Document *doc = Poppler::Document::load(fileName);
+    if(doc == 0) return;
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, doc->numPages());
+    progressDialog.setLabelText(fileName);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    QFileInfo fileInfo(fileName);
+
+    bool isFirstPicture = true;
+    for(int pageNum = 0; pageNum < doc->numPages(); pageNum++){
+        Poppler::Page *pdfPage = doc->page(pageNum);
+
+        // create Page and PageLabel
+        Page page;
+        page.setFileName(fileInfo.baseName()+QString::number(pageNum));
+        QImage image = pdfPage->renderToImage();
+        page.setImage(image.copy());
+        QPixmap pixmap = QPixmap::fromImage(*page.image());
+
+        PageLabel *label = new PageLabel();
+        double aspect = (double)pixmap.width() / pixmap.height();
+        double labelWidth = ui->listWidget->width() * 0.8;
+        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
+        ui->listLayout->addWidget(label);
+        page.setPageLabel(label);
+
+        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
+
+        mPageLabels.push_back(label);
+        mPages.push_back(page);
+
+        if(isFirstPicture){
+            // setup initial main view scale
+
+            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+            double initialScale =  qMin(scaleHorizontal, scaleVertical);
+            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
+            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
+
+            setMainLabel(mPages[0]);
+            isFirstPicture = false;
+        }
+
+        delete pdfPage;
+        progressDialog.setValue(pageNum);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
+    }
+    delete doc;
 }
 
 void ePages::openXmlFile(QString xmlFileName){
@@ -300,7 +362,7 @@ void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml *.pdf)"));
 
     openFileOrDir(fileName);
 
