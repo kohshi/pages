@@ -29,6 +29,8 @@
 #include <QBuffer>
 #include <QMatrix>
 #include <QFileInfoList>
+#include <QPrinter>
+#include <QPainter>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
 
@@ -49,8 +51,8 @@ ePages::ePages(QWidget *parent) :
 
     // File actions
     connect(ui->actionOpen,   SIGNAL(triggered()), this, SLOT(openFileDialog()));
-    connect(ui->actionExportJpg, SIGNAL(triggered()), this, SLOT(openExportDirDialog()));
-    connect(ui->actionExportZip, SIGNAL(triggered()), this, SLOT(openExportFileDialog()));
+    connect(ui->actionExportToDir, SIGNAL(triggered()), this, SLOT(openExportToDirDialog()));
+    connect(ui->actionExportToFile, SIGNAL(triggered()), this, SLOT(openExportToFileDialog()));
     connect(ui->actionSave,   SIGNAL(triggered()), this, SLOT(save()));
     connect(ui->actionSaveAs, SIGNAL(triggered()), this, SLOT(saveAs()));
 
@@ -363,6 +365,7 @@ void ePages::openFileDialog(){
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml *.pdf)"));
+    if(fileName.isNull()) return;
 
     openFileOrDir(fileName);
 
@@ -415,25 +418,38 @@ void ePages::openInspectorDialog(){
     updateActions();
 }
 
-void ePages::openExportDirDialog(){
+void ePages::openExportToDirDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
     QString exportDir = QFileDialog::getExistingDirectory(this, "Choose export directory", lastExportDir);
+    if(exportDir.isNull()) return;
 
     exportPagesAsJpg(exportDir);
     lastExportDir = QFileInfo(exportDir).absolutePath();
     settings.setValue("lastExportDir", lastExportDir);
 }
 
-void ePages::openExportFileDialog(){
+void ePages::openExportToFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
-    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip file", lastExportDir);
+    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip/pdf file", lastExportDir, tr("Images (*.zip *.cbz);;Documents (*.pdf)"));
+    if(exportFile.isNull()) return;
 
-    if(QFileInfo(exportFile).suffix() != "zip") exportFile += ".zip";
-    exportPagesAsZip(exportFile);
+    QFileInfo fileInfo(exportFile);
+    QString suffix = fileInfo.suffix().toLower();
+    if(suffix == "zip" || suffix == "cbz"){
+        exportPagesAsZip(exportFile);
+    }
+    else if(suffix == "pdf"){
+        exportPagesAsPdf(exportFile);
+    }
+    else{// default is zip
+        if(QFileInfo(exportFile).suffix() != "zip") exportFile += ".zip";
+        exportPagesAsZip(exportFile);
+    }
+
     lastExportDir = QFileInfo(exportFile).absolutePath();
     settings.setValue("lastExportDir", lastExportDir);
 }
@@ -514,6 +530,50 @@ void ePages::exportPagesAsZip(QString fileName){
     zipfile.close();
 }
 
+void ePages::exportPagesAsPdf(QString fileName){
+
+    QPrinter printer(QPrinter::HighResolution);
+    printer.setOutputFormat(QPrinter::PdfFormat);
+    printer.setPageMargins(0, 0, 0, 0, QPrinter::Point);
+    printer.setOutputFileName(fileName);
+    printer.setResolution(72);
+    QPainter painter;
+
+    QProgressDialog progressDialog(this);
+    progressDialog.setRange(0, mPages.size());
+    progressDialog.setLabelText("Export to" + fileName);
+    progressDialog.setAutoClose(true);
+    progressDialog.setWindowModality(Qt::WindowModal);
+    progressDialog.show();
+
+    for(int i = 0; i < mPages.size(); i++){
+        QImage image = mPages[i].convertedImage();
+
+        // fill white transparent pixels
+        for(int j = 0; j < image.height(); j++){
+            for(int k = 0; k < image.width(); k++){
+                if(qAlpha(image.pixel(k, j)) < 255){
+                    image.setPixel(k, j, qRgb(255, 255, 255));
+                }
+            }
+        }
+
+        printer.setPaperSize(image.size(), QPrinter::Point);
+        if(i == 0){
+            painter.begin(&printer);
+        }
+        else{
+            printer.newPage();
+        }
+        painter.drawImage(0, 0, image);
+
+        progressDialog.setValue(i);
+        if(progressDialog.wasCanceled()){
+            break;
+        }
+    }
+}
+
 void ePages::save(){
     saveXmlFile(mXmlFileName);
     updateActions();
@@ -525,6 +585,8 @@ void ePages::saveAs(){
 
     QString lastSaveDir = settings.value("lastSaveDir", "~").toString();
     QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir, tr("XML (*.xml)"));
+    if(xmlFileName.isNull()) return;
+
     saveXmlFile(xmlFileName);
     mXmlFileName = xmlFileName;
 
