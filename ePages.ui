@@ -151,8 +151,8 @@
      <string>File</string>
     </property>
     <addaction name="actionOpen"/>
-    <addaction name="actionExportJpg"/>
-    <addaction name="actionExportZip"/>
+    <addaction name="actionExportToDir"/>
+    <addaction name="actionExportToFile"/>
     <addaction name="actionSave"/>
     <addaction name="actionSaveAs"/>
    </widget>
@@ -198,9 +198,9 @@
     <string>Open Analysis Dialog</string>
    </property>
   </action>
-  <action name="actionExportJpg">
+  <action name="actionExportToDir">
    <property name="text">
-    <string>Export Jpg</string>
+    <string>Export to Dir...</string>
    </property>
   </action>
   <action name="actionOneByOnePixelView">
@@ -218,7 +218,7 @@
   </action>
   <action name="actionSaveAs">
    <property name="text">
-    <string>Save As</string>
+    <string>Save As...</string>
    </property>
   </action>
   <action name="actionInspector">
@@ -232,9 +232,9 @@
     <string>Open Inspector Dialog</string>
    </property>
   </action>
-  <action name="actionExportZip">
+  <action name="actionExportToFile">
    <property name="text">
-    <string>Export Zip</string>
+    <string>Export to File...</string>
    </property>
   </action>
   <action name="actionFitToWindow">

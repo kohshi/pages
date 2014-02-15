@@ -41,8 +41,8 @@ protected:
 private slots:
     // File
     void openFileDialog();
-    void openExportDirDialog();
-    void openExportFileDialog();
+    void openExportToDirDialog();
+    void openExportToFileDialog();
     void save();
     void saveAs();
 
@@ -74,6 +74,7 @@ private:
 
     void exportPagesAsJpg(QString dirName);
     void exportPagesAsZip(QString fileName);
+    void exportPagesAsPdf(QString fileName);
 
     void saveXmlFile(QString fileName);
 
