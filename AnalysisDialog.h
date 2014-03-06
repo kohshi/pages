@@ -66,6 +66,7 @@ private slots:
     void apply();
 
     void histogramMouseMoved(QMouseEvent *event);
+    void yAxisRangeChanged(const QCPRange &newRange);
 
 private:
     void analyze(const QImage &image, bool axisAutoScale = true);
