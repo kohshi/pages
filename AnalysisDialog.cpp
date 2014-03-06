@@ -75,6 +75,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     connect(ui.rotate, SIGNAL(clicked()), this, SLOT(changeRotate()));
     connect(ui.rotateSpinBox, SIGNAL(editingFinished()), this, SLOT(changeRotate()));
     connect(ui.histogram, SIGNAL(mouseMove(QMouseEvent*)), this, SLOT(histogramMouseMoved(QMouseEvent*)));
+    connect(ui.histogram->yAxis, SIGNAL(rangeChanged(const QCPRange &)), this, SLOT(yAxisRangeChanged(const QCPRange &)));
 
     connect(mpApplyButton, SIGNAL(released()), this, SLOT(apply()));
 
@@ -288,4 +289,9 @@ void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){
     mpMouseText->position->setCoords(x, y);
     mpMouseText->setText("(" + QString::number(mpMouseTracer->position->key()) + ", " + QString::number(mpMouseTracer->position->value()) + ")");
     ui.histogram->replot();
+}
+
+void AnalysisDialog::yAxisRangeChanged(const QCPRange &newRange)
+{
+    ui.histogram->yAxis->setRange(0, ui.histogram->yAxis->range().upper);
 }
