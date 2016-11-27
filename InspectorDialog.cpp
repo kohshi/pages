@@ -13,8 +13,8 @@ InspectorDialog::InspectorDialog(QWidget *parent) :
 
     mpModel = new QStandardItemModel(this);
     ui->informationTable->setModel(mpModel);
-    //ui->informationTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-    //ui->informationTable->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    ui->informationTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    ui->informationTable->verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
 
     QPalette palette = ui->informationTable->palette();
     palette.setColor(QPalette::Base, Qt::transparent);
