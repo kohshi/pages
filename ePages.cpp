@@ -5,7 +5,7 @@
 #include <quazip/quazip.h>
 #include <quazip/quazipfile.h>
 #include <quazip/quazipfileinfo.h>
-#include <poppler/qt4/poppler-qt4.h>
+#include <poppler/qt5/poppler-qt5.h>
 
 #include "PageLabel.h"
 #include "AnalysisDialog.h"
@@ -29,7 +29,9 @@
 #include <QBuffer>
 #include <QMatrix>
 #include <QFileInfoList>
+#if QT_VERSION < QT_VERSION_CHECK(5, 0, 0)
 #include <QPrinter>
+#endif
 #include <QPainter>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
