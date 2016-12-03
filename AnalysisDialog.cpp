@@ -24,7 +24,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
 
     mpMouseTracer = new QCPItemTracer(ui.histogram);
     ui.histogram->addItem(mpMouseTracer);
-    mpMouseTracer->setBars(mpHistogramBars);
+    //mpMouseTracer->setBars(mpHistogramBars);
     mpMouseTracer->setGraphKey(0.0);
     mpMouseTracer->setStyle(QCPItemTracer::tsCircle);
     mpMouseTracer->setPen(QPen(Qt::red));
@@ -282,7 +282,7 @@ void AnalysisDialog::setCropRect(QRect cropRect){
 void AnalysisDialog::histogramMouseMoved(QMouseEvent *event){
     QPoint pos = event->pos();
     double key = floor(mpHistogramBars->keyAxis()->pixelToCoord(pos.x()));
-    mpMouseTracer->setBarsKey(key);
+    //mpMouseTracer->setBarsKey(key);
     double x, y;
     x = qBound(0., mpMouseTracer->position->key()   / mpHistogramBars->keyAxis()->range().size(), 0.75);
     y = qBound(0., 1. - mpMouseTracer->position->value() / mpHistogramBars->valueAxis()->range().size(), 0.9);// TopLeft origin

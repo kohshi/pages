@@ -5,8 +5,10 @@
 #-------------------------------------------------
 
 QT       += core gui xml
+QT += printsupport
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+
 
 TARGET = ePages
 TEMPLATE = app
@@ -33,11 +35,11 @@ FORMS    += ePages.ui \
     AnalysisDialog.ui \
     InspectorDialog.ui
 
-macx: LIBS += -L/usr/local/Cellar/quazip/0.7/lib/ -L/usr/local/Cellar/poppler/0.26.5/lib/ -lquazip -lpoppler-qt4
+macx: LIBS += -L/usr/local/Cellar/quazip/0.7.2_1/lib/ -L/usr/local/Cellar/poppler/0.49.0/lib/ -lquazip -lpoppler-qt5
 macx: ICON = ePages.icns
 
 INCLUDEPATH += external/qcustomplot/
-INCLUDEPATH += /usr/local/Cellar/quazip/0.7/include
-INCLUDEPATH += /usr/local/Cellar/poppler/0.24.5/include
-DEPENDPATH += /usr/local/Cellar/quazip/0.7/lib/
-DEPTHDPATH += /usr/local/Cellar/poppler/0.24.5/lib
+INCLUDEPATH += /usr/local/Cellar/quazip/0.7.2_1/include
+INCLUDEPATH += /usr/local/Cellar/poppler/0.49.0/include
+DEPENDPATH += /usr/local/Cellar/quazip/0.7.2_1/lib/
+DEPTHDPATH += /usr/local/Cellar/poppler/0.49.0/lib
