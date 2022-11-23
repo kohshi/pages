@@ -3,7 +3,7 @@
 
 #include <QString>
 #include <QImage>
-#include <QMatrix>
+//#include <QMatrix>
 
 class PageLabel;
 

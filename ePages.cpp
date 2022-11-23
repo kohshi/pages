@@ -5,7 +5,7 @@
 #include <quazip/quazip.h>
 #include <quazip/quazipfile.h>
 #include <quazip/quazipfileinfo.h>
-#include <poppler/qt5/poppler-qt5.h>
+#include <poppler/cpp/poppler-document.h>
 
 #include "PageLabel.h"
 #include "AnalysisDialog.h"
@@ -27,7 +27,6 @@
 #include <QCloseEvent>
 #include <QSettings>
 #include <QBuffer>
-#include <QMatrix>
 #include <QFileInfoList>
 #if QT_VERSION < QT_VERSION_CHECK(5, 0, 0)
 #include <QPrinter>
@@ -198,61 +197,61 @@ void ePages::openZipFile(QString fileName){
 }
 
 void ePages::openPdfFile(QString fileName){
-    Poppler::Document *doc = Poppler::Document::load(fileName);
-    if(doc == 0) return;
+    // poppler::document *doc = poppler::document::load_from_file(fileName);
+    // if(doc == 0) return;
 
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, doc->numPages());
-    progressDialog.setLabelText(fileName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
+    // QProgressDialog progressDialog(this);
+    // progressDialog.setRange(0, doc->numPages());
+    // progressDialog.setLabelText(fileName);
+    // progressDialog.setAutoClose(true);
+    // progressDialog.setWindowModality(Qt::WindowModal);
+    // progressDialog.show();
 
-    QFileInfo fileInfo(fileName);
+    // QFileInfo fileInfo(fileName);
 
-    bool isFirstPicture = true;
-    for(int pageNum = 0; pageNum < doc->numPages(); pageNum++){
-        Poppler::Page *pdfPage = doc->page(pageNum);
+    // bool isFirstPicture = true;
+    // for(int pageNum = 0; pageNum < doc->numPages(); pageNum++){
+    //     poppler::page *pdfPage = doc->page(pageNum);
 
-        // create Page and PageLabel
-        Page page;
-        page.setFileName(fileInfo.baseName()+QString::number(pageNum));
-        QImage image = pdfPage->renderToImage();
-        page.setImage(image.copy());
-        QPixmap pixmap = QPixmap::fromImage(*page.image());
+    //     // create Page and PageLabel
+    //     Page page;
+    //     page.setFileName(fileInfo.baseName()+QString::number(pageNum));
+    //     QImage image = pdfPage->renderToImage();
+    //     page.setImage(image.copy());
+    //     QPixmap pixmap = QPixmap::fromImage(*page.image());
 
-        PageLabel *label = new PageLabel();
-        double aspect = (double)pixmap.width() / pixmap.height();
-        double labelWidth = ui->listWidget->width() * 0.8;
-        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
-        ui->listLayout->addWidget(label);
-        page.setPageLabel(label);
+    //     PageLabel *label = new PageLabel();
+    //     double aspect = (double)pixmap.width() / pixmap.height();
+    //     double labelWidth = ui->listWidget->width() * 0.8;
+    //     label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
+    //     ui->listLayout->addWidget(label);
+    //     page.setPageLabel(label);
 
-        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
+    //     connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
 
-        mPageLabels.push_back(label);
-        mPages.push_back(page);
+    //     mPageLabels.push_back(label);
+    //     mPages.push_back(page);
 
-        if(isFirstPicture){
-            // setup initial main view scale
+    //     if(isFirstPicture){
+    //         // setup initial main view scale
 
-            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double initialScale =  qMin(scaleHorizontal, scaleVertical);
-            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
-            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
+    //         double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    //         double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    //         double initialScale =  qMin(scaleHorizontal, scaleVertical);
+    //         double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
+    //         ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
 
-            setMainLabel(mPages[0]);
-            isFirstPicture = false;
-        }
+    //         setMainLabel(mPages[0]);
+    //         isFirstPicture = false;
+    //     }
 
-        delete pdfPage;
-        progressDialog.setValue(pageNum);
-        if(progressDialog.wasCanceled()){
-            break;
-        }
-    }
-    delete doc;
+    //     delete pdfPage;
+    //     progressDialog.setValue(pageNum);
+    //     if(progressDialog.wasCanceled()){
+    //         break;
+    //     }
+    // }
+    // delete doc;
 }
 
 void ePages::openXmlFile(QString xmlFileName){
@@ -533,8 +532,8 @@ void ePages::exportPagesAsZip(QString fileName){
 }
 
 void ePages::exportPagesAsPdf(QString fileName){
-
-    QPrinter printer(QPrinter::HighResolution);
+    (void)fileName;
+/*     QPrinter printer(QPrinter::HighResolution);
     printer.setOutputFormat(QPrinter::PdfFormat);
     printer.setPageMargins(0, 0, 0, 0, QPrinter::Point);
     printer.setOutputFileName(fileName);
@@ -573,7 +572,7 @@ void ePages::exportPagesAsPdf(QString fileName){
         if(progressDialog.wasCanceled()){
             break;
         }
-    }
+    } */
 }
 
 void ePages::save(){

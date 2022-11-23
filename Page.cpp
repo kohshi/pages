@@ -1,5 +1,8 @@
+#include <QTransform>
+
 #include "Page.h"
 #include "PageLabel.h"
+
 
 Page::Page()
 {
@@ -65,7 +68,7 @@ QImage Page::convertImage(const QImage *srcImage, int high, int low, double rota
         }
     }
 
-    QImage rotatedImage = image.transformed(QMatrix().rotate(rotate), Qt::SmoothTransformation);
+    QImage rotatedImage = image.transformed(QTransform().rotate(rotate), Qt::SmoothTransformation);
     if(cropRect.isEmpty()){
         return rotatedImage;
     }

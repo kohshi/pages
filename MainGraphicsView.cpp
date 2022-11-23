@@ -45,12 +45,12 @@ void MainGraphicsView::wheelEvent(QWheelEvent* event) {
 
     if(!(event->modifiers() & Qt::ControlModifier)){
         //Get the position of the mouse before scaling, in scene coords
-        QPointF pointBeforeScroll(mapToScene(event->pos()));
+        QPointF pointBeforeScroll(mapToScene(event->position().toPoint()));
 
         QGraphicsView::wheelEvent(event);// scroll
 
         //Get the position after scaling, in scene coords
-        QPointF pointAfterScroll(mapToScene(event->pos()));
+        QPointF pointAfterScroll(mapToScene(event->position().toPoint()));
 
         //Get the offset of how the screen moved
         QPointF offset = pointBeforeScroll - pointAfterScroll;
@@ -60,14 +60,14 @@ void MainGraphicsView::wheelEvent(QWheelEvent* event) {
     }
 
     //Get the position of the mouse before scaling, in scene coords
-    QPointF pointBeforeScale(mapToScene(event->pos()));
+    QPointF pointBeforeScale(mapToScene(event->position().toPoint()));
 
     //Get the original screen centerpoint
     QPointF screenCenter = GetCenter(); //mCurrentCenterPoint; //(visRect.center());
 
     //Scale the view ie. do the zoom
     double scaleFactor = 1.05; //How fast we zoom
-    if(event->delta() > 0) {
+    if(event->angleDelta().y() > 0) {
         //Zoom in
         scale(scaleFactor, scaleFactor);
     } else {
@@ -76,7 +76,7 @@ void MainGraphicsView::wheelEvent(QWheelEvent* event) {
     }
 
     //Get the position after scaling, in scene coords
-    QPointF pointAfterScale(mapToScene(event->pos()));
+    QPointF pointAfterScale(mapToScene(event->position().toPoint()));
 
     //Get the offset of how the screen moved
     QPointF offset = pointBeforeScale - pointAfterScale;
@@ -85,7 +85,7 @@ void MainGraphicsView::wheelEvent(QWheelEvent* event) {
     QPointF newCenter = screenCenter + offset;
     SetCenter(newCenter);
 
-    QToolTip::showText(mapToGlobal(event->pos()), QString::number(currentScale()*100.0, 'f', 1) + "%");
+    QToolTip::showText(mapToGlobal(event->position().toPoint()), QString::number(currentScale()*100.0, 'f', 1) + "%");
 }
 
 
@@ -287,7 +287,7 @@ void MainGraphicsView::focusOutEvent(QFocusEvent *event){
 }
 
 double MainGraphicsView::currentScale()const{
-    return matrix().m11();//m11(Horizontal scale) as representative scale.
+    return transform().m11();//m11(Horizontal scale) as representative scale.
 }
 
 void MainGraphicsView::keyPressEvent(QKeyEvent *event){

@@ -8,7 +8,7 @@ PageLabel::PageLabel(QWidget *parent) :
 {
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     QPalette palette;
-    palette.setColor(QPalette::Foreground, Qt::darkCyan);
+    palette.setColor(QPalette::WindowText, Qt::darkCyan);
     setPalette(palette);
 }
 

@@ -16,14 +16,14 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpHistogramBars = new QCPBars(ui.histogram->xAxis, ui.histogram->yAxis);
     mpHistogramBars->setPen(QPen(Qt::gray));
     mpHistogramBars->setBrush(QBrush(Qt::gray));
-    ui.histogram->addPlottable(mpHistogramBars);
+    //ui.histogram->registerPlottable(mpHistogramBars);
     ui.histogram->setInteraction(QCP::iRangeDrag, true);
     ui.histogram->setInteraction(QCP::iRangeZoom, true);
     ui.histogram->axisRect()->setRangeDrag(Qt::Vertical);
     ui.histogram->axisRect()->setRangeZoom(Qt::Vertical);
 
     mpMouseTracer = new QCPItemTracer(ui.histogram);
-    ui.histogram->addItem(mpMouseTracer);
+    //ui.histogram->registerItem(mpMouseTracer);
     //mpMouseTracer->setBars(mpHistogramBars);
     mpMouseTracer->setGraphKey(0.0);
     mpMouseTracer->setStyle(QCPItemTracer::tsCircle);
@@ -32,7 +32,7 @@ AnalysisDialog::AnalysisDialog(QWidget *parent) :
     mpMouseTracer->setSize(7);
 
     mpMouseText = new QCPItemText(ui.histogram);
-    ui.histogram->addItem(mpMouseText);
+    //ui.histogram->registerItem(mpMouseText);
     mpMouseText->position->setType(QCPItemPosition::ptAxisRectRatio);
     mpMouseText->setFont(QFont(font().family(), 12));
     mpMouseText->setPositionAlignment(Qt::AlignLeft);
@@ -188,6 +188,9 @@ void AnalysisDialog::changeLevelHigh(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
+    if(mpCurrentPage == 0){
+        return;
+    }
     analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeLevelLow(){
@@ -195,12 +198,18 @@ void AnalysisDialog::changeLevelLow(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
+    if(mpCurrentPage == 0){
+        return;
+    }
     analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeRotate(){
     mpApplyButton->setEnabled(true);
     emit changed();
     bool autoAxisScale = false;
+    if(mpCurrentPage == 0){
+        return;
+    }
     analyze(Page::convertImage(mpCurrentPage->image(), levelHigh(), levelLow(), rotate(), QRect()), autoAxisScale);
 }
 void AnalysisDialog::changeCrop(){
