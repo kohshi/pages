@@ -349,10 +349,10 @@ void ePages::openDir(QString dirName){
             double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
             ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
 
-            setMainLabel(mPages[0]);
             isFirstPicture = false;
         }
 
+        setMainLabel(mPages[0]);
         progressDialog.setValue(progressCount++);
         if(progressDialog.wasCanceled()){
             break;
@@ -435,7 +435,7 @@ void ePages::openExportToFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
-    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip/pdf file", lastExportDir, tr("Images (*.zip *.cbz);;Documents (*.pdf)"));
+    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip/pdf file", lastExportDir, tr("Images (*.zip *.cbz)"));
     if(exportFile.isNull()) return;
 
     QFileInfo fileInfo(exportFile);

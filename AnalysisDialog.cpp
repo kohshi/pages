@@ -259,6 +259,7 @@ void AnalysisDialog::apply(){
 }
 
 void AnalysisDialog::setMainPage(const Page &page){
+    mpCurrentPage = &page;
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());
     setRotate(page.rotate());
@@ -277,7 +278,6 @@ void AnalysisDialog::setMainPage(const Page &page){
         ui.cropHeight->setValue(0);
     }
     analyze(page.convertedImage());
-    mpCurrentPage = &page;
 }
 
 void AnalysisDialog::setCropRect(QRect cropRect){
