@@ -30,6 +30,7 @@ public:
     QString fileName()const;
     const QImage *image()const;
     QImage convertedImage()const;
+    bool valid()const{ return !mFileName.isEmpty(); }
 
     PageLabel       *pageLabel();
     const PageLabel *pageLabel()const;

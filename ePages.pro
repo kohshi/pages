@@ -34,11 +34,11 @@ FORMS    += ePages.ui \
     AnalysisDialog.ui \
     InspectorDialog.ui
 
-macx: LIBS += -L/opt/homebrew/Cellar/quazip/1.3/lib/ -L/opt/homebrew/Cellar/poppler/22.08.0/lib/ -lquazip1-qt6.1.3 -lpoppler
+macx: LIBS += -L/opt/homebrew/Cellar/quazip/1.4/lib/ -L/opt/homebrew/Cellar/poppler/23.05.0/lib/ -lquazip1-qt6 -lpoppler
 macx: ICON = ePages.icns
 
 INCLUDEPATH += external/qcustomplot/
-INCLUDEPATH += /opt/homebrew/Cellar/quazip/1.3/include
-INCLUDEPATH += /opt/homebrew/Cellar/poppler/22.08.0/include
-DEPENDPATH += /opt/homebrew/Cellar/quazip/1.3/lib/
-DEPTHDPATH += /opt/homebrew/Cellar/poppler/22.08.0/lib
+INCLUDEPATH += /opt/homebrew/Cellar/quazip/1.4/include
+INCLUDEPATH += /opt/homebrew/Cellar/poppler/23.05.0/include
+DEPENDPATH += /opt/homebrew/Cellar/quazip/1.4/lib/
+DEPTHDPATH += /opt/homebrew/Cellar/poppler/23.05.0/lib

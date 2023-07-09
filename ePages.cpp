@@ -673,7 +673,9 @@ void ePages::setMainLabel(Page &page){
     mpMainPage =  &page;
 
     // update selected frame
-    if(previousMainPage != 0) previousMainPage->pageLabel()->setFrameStyle(QFrame::NoFrame);
+    if(previousMainPage && previousMainPage->valid()){
+        previousMainPage->pageLabel()->setFrameStyle(QFrame::NoFrame);
+    }
     mpMainPage->pageLabel()->setFrameStyle(QFrame::Panel | QFrame::Plain);
     mpMainPage->pageLabel()->setLineWidth(3);
     ui->listScrollArea->ensureWidgetVisible(mpMainPage->pageLabel());
