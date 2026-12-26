@@ -86,7 +86,7 @@ AnalysisDialog::~AnalysisDialog()
 {
 }
 
-void AnalysisDialog::open(const QImage &image, const QList<Page> &pages){
+void AnalysisDialog::setPages(const QList<Page> &pages){
     ui.fromComboBox->clear();
     ui.toComboBox->clear();
     ui.applyToOtherFiles->setChecked(false);
@@ -226,11 +226,11 @@ void AnalysisDialog::closeEvent(QCloseEvent *event){
     event->accept();
 }
 
-QString AnalysisDialog::fromFileName()const{
-    return ui.fromComboBox->currentText();
+int AnalysisDialog::fromIndex()const{
+    return ui.fromComboBox->currentIndex();
 }
-QString AnalysisDialog::toFileName()const{
-    return ui.toComboBox->currentText();
+int AnalysisDialog::toIndex()const{
+    return ui.toComboBox->currentIndex();
 }
 
 bool AnalysisDialog::applyToOtherFiles()const{
@@ -259,6 +259,9 @@ void AnalysisDialog::apply(){
 }
 
 void AnalysisDialog::setMainPage(const Page &page){
+    // Loading saved levels must not preview a mixture of two pages' settings.
+    const QSignalBlocker high(ui.sliderHigh);
+    const QSignalBlocker low(ui.sliderLow);
     mpCurrentPage = &page;
     setLevelHigh(page.levelHigh());
     setLevelLow(page.levelLow());

@@ -364,6 +364,10 @@ bool MainGraphicsView::event(QEvent *event){
     return QGraphicsView::event(event);
 }
 
+QSize MainGraphicsView::imageSize() const{
+    return mpMainPixmapItem->pixmap().size();
+}
+
 void MainGraphicsView::setPixmap(const QPixmap &pixmap){
     mpMainPixmapItem->setPixmap(pixmap);
     setSceneRect(QRectF(-mMargin, QSize(pixmap.width() + mMargin.x(), pixmap.height() + mMargin.y())));

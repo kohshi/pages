@@ -15,7 +15,12 @@
 #include <QString>
 #include <QMessageBox>
 #include <QImage>
-#include <QimageReader>
+#include <QSaveFile>
+#include <QStatusBar>
+#include <QMimeData>
+#include <poppler/cpp/poppler-page.h>
+#include <poppler/cpp/poppler-page-renderer.h>
+#include <memory>
 #include <QPixmap>
 #include <QVBoxLayout>
 #include <QMouseEvent>
@@ -26,11 +31,9 @@
 #include <QGraphicsRectItem>
 #include <QCloseEvent>
 #include <QSettings>
-#include <QBuffer>
+#include <QPdfWriter>
+#include <QSet>
 #include <QFileInfoList>
-#if QT_VERSION < QT_VERSION_CHECK(5, 0, 0)
-#include <QPrinter>
-#endif
 #include <QPainter>
 #include <QXmlStreamWriter>
 #include <QtXml/QDomDocument>
@@ -74,6 +77,7 @@ ePages::ePages(QWidget *parent) :
     mpAnalysisDialog = 0;
     mpInspectorDialog = 0;
     mpMainPage = 0;
+    updateActions();
 }
 
 ePages::~ePages()
@@ -83,290 +87,158 @@ ePages::~ePages()
     delete ui;
 }
 
+namespace {
+const QStringList supportedExtensions{"jpg", "jpeg", "png", "bmp"};
+
+void appendImage(QList<Page> &pages, const QString &name, const QImage &image){
+    if(image.isNull()) return;
+    Page page;
+    page.setFileName(name);
+    page.setImage(image);
+    pages.append(page);
+}
+
+void readDirectory(const QString &path, QProgressDialog &progress, QList<Page> &pages){
+    const auto files = QDir(path).entryInfoList(QDir::Files, QDir::Name);
+    progress.setMaximum(files.size());
+    int count = 0;
+    for(const auto &file : files){
+        progress.setValue(count++);
+        if(progress.wasCanceled()) return;
+        if(supportedExtensions.contains(file.suffix().toLower()))
+            appendImage(pages, file.fileName(), QImage(file.absoluteFilePath()));
+    }
+}
+
+void readArchive(const QString &path, QProgressDialog &progress, QList<Page> &pages){
+    QuaZip zip(path);
+    if(!zip.open(QuaZip::mdUnzip)) return;
+    progress.setMaximum(zip.getEntriesCount());
+    int count = 0;
+    for(bool more = zip.goToFirstFile(); more; more = zip.goToNextFile()){
+        progress.setValue(count++);
+        if(progress.wasCanceled()) return;
+        const QString entry = zip.getCurrentFileName();
+        const QFileInfo info(entry);
+        if(entry.endsWith('/') || info.fileName().startsWith('.') ||
+           !supportedExtensions.contains(info.suffix().toLower())) continue;
+
+        QuaZipFile file(&zip);
+        if(!file.open(QIODevice::ReadOnly)) continue;
+        const QImage image = QImage::fromData(file.readAll());
+        file.close();
+        if(file.getZipError() == UNZ_OK) appendImage(pages, info.fileName(), image);
+    }
+}
+
+void readPdf(const QString &path, QProgressDialog &progress, QList<Page> &pages){
+    std::unique_ptr<poppler::document> doc(poppler::document::load_from_file(path.toStdString()));
+    if(!doc || doc->is_locked()) return;
+    poppler::page_renderer renderer;
+    renderer.set_image_format(poppler::image::format_argb32);
+    progress.setMaximum(doc->pages());
+    const QString base = QFileInfo(path).completeBaseName();
+    for(int i = 0; i < doc->pages(); ++i){
+        progress.setValue(i);
+        if(progress.wasCanceled()) return;
+        std::unique_ptr<poppler::page> page(doc->create_page(i));
+        if(!page) continue;
+        const auto raster = renderer.render_page(page.get());
+        if(!raster.is_valid()) continue;
+        QImage image(reinterpret_cast<const uchar *>(raster.const_data()), raster.width(),
+                     raster.height(), raster.bytes_per_row(), QImage::Format_ARGB32);
+        appendImage(pages, base + QString("-%1.png").arg(i + 1, 4, 10, QChar('0')), image.copy());
+    }
+}
+
+void restorePreferences(const QDomElement &root, QList<Page> &pages){
+    QHash<QString, QList<int>> indices;
+    for(int i = 0; i < pages.size(); ++i) indices[pages[i].fileName()].append(i);
+    for(auto node = root.firstChildElement("page"); !node.isNull(); node = node.nextSiblingElement("page")){
+        auto &matches = indices[node.firstChildElement("src").text()];
+        if(matches.isEmpty()) continue;
+        Page &page = pages[matches.takeFirst()];
+        page.setLevelHigh(qBound(0, node.attribute("levelHigh", "255").toInt(), 255));
+        page.setLevelLow(qBound(0, node.attribute("levelLow").toInt(), page.levelHigh()));
+        const double angle = node.attribute("rotate").toDouble();
+        if(qIsFinite(angle)) page.setRotate(angle);
+        const int w = node.attribute("cropWidth").toInt();
+        const int h = node.attribute("cropHeight").toInt();
+        const int x = node.attribute("cropX").toInt();
+        const int y = node.attribute("cropY").toInt();
+        if(w > 0 && h > 0 && qint64(w) * h <= qint64(page.image()->width()) * page.image()->height() * 4
+           && qint64(x) + w <= INT_MAX && qint64(y) + h <= INT_MAX)
+            page.setCropRect(QRect(x, y, w, h));
+    }
+}
+}
+
 void ePages::openFileOrDir(QString fileName){
-
-    // reset
-    mSourceName = mXmlFileName = "";
-
-    for(int i = 0; i < mPageLabels.size(); i++){
-        delete mPageLabels[i];
+    if(fileName.isEmpty()) return;
+    QString source = fileName;
+    QString project;
+    QDomDocument doc;
+    if(!QFileInfo(fileName).isDir() && fileName.endsWith(".xml", Qt::CaseInsensitive)){
+        QFile file(fileName);
+        if(!file.open(QIODevice::ReadOnly) || !doc.setContent(&file) ||
+           doc.documentElement().tagName() != "ePages"){
+            statusBar()->showMessage(tr("Invalid project: %1").arg(fileName));
+            return;
+        }
+        source = doc.documentElement().firstChildElement("source").text();
+        if(source.isEmpty()){
+            statusBar()->showMessage(tr("Missing project source"));
+            return;
+        }
+        source = QFileInfo(fileName).dir().absoluteFilePath(source);
+        project = fileName;
     }
-    mPageLabels.clear();
-    mPages.clear();
-    while(ui->listLayout->takeAt(0) != 0){
+
+    // Keep the current document intact until the new pages have stable addresses.
+    QList<Page> pages;
+    QProgressDialog progress(source, tr("Cancel"), 0, 0, this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    progress.setAutoReset(false);
+    const QFileInfo info(source);
+    const QString suffix = info.suffix().toLower();
+    if(info.isDir()) readDirectory(source, progress, pages);
+    else if(info.isFile() && (suffix == "zip" || suffix == "cbz")) readArchive(source, progress, pages);
+    else if(info.isFile() && suffix == "pdf") readPdf(source, progress, pages);
+    if(progress.wasCanceled()) return;
+    progress.hide();
+    if(pages.isEmpty()){
+        statusBar()->showMessage(tr("No readable pages: %1").arg(source));
+        return;
     }
+    if(!project.isEmpty()) restorePreferences(doc.documentElement(), pages);
 
-    mpMainPage = 0;
-
-    // open
-    QFileInfo fileInfo(fileName);
-    QString suffix = fileInfo.suffix().toLower();
-
-    if(fileInfo.isDir()){
-        openDir(fileName);
-        mSourceName = fileName;
-    } else if(suffix == "zip" || suffix == "cbz"){
-        openZipFile(fileName);
-        mSourceName = fileName;
-    } else if(suffix == "pdf"){
-        openPdfFile(fileName);
-        mSourceName = fileName;
-    } else if(suffix == "xml"){
-        openXmlFile(fileName);
-        mXmlFileName = fileName;
-    } else return;
-
+    statusBar()->clearMessage();
+    mpMainPage = nullptr;
+    for(auto &page : mPages) delete page.pageLabel();
+    mPages.swap(pages);
+    mXmlFileName = project;
+    mSourceName = info.absoluteFilePath();
+    for(auto &page : mPages){
+        auto *label = new PageLabel();
+        label->setPixmap(QPixmap::fromImage(page.image()->scaledToWidth(qMax(1, ui->listWidget->width() * 4 / 5))));
+        ui->listLayout->addWidget(label);
+        page.setPageLabel(label);
+        connect(label, &PageLabel::clicked, this, &ePages::changeMainLabel);
+    }
+    setMainLabel(mPages.first());
+    fitToWindow();
+    if(ui->actionAnalysis->isChecked()) mpAnalysisDialog->setPages(mPages);
     updateActions();
     updateWinodowTitle();
-
-    if(ui->actionAnalysis->isChecked()){
-        openAnalysisDialog();
-    }
 }
-
-void ePages::openZipFile(QString fileName){
-
-    QuaZip zipFile(fileName);
-    zipFile.open(QuaZip::mdUnzip);
-    if(!zipFile.isOpen()) return;
-
-    // read files
-    QuaZipFile file(&zipFile);
-
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, zipFile.getEntriesCount());
-    progressDialog.setLabelText(fileName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
-
-    bool isFirstPicture = true;
-    for(int i = 0, b = zipFile.goToFirstFile(); b; i++, b = zipFile.goToNextFile()){
-        file.open(QIODevice::ReadOnly);
-        if(!file.isOpen()) continue;
-
-        QFileInfo fileInfo(file.getActualFileName());
-        QString suffix = fileInfo.suffix().toLower();
-        if(fileInfo.isDir() || fileInfo.isHidden() || !supportedExtensions().contains(suffix)){
-            file.close();
-            progressDialog.setValue(i);
-            if(progressDialog.wasCanceled()){
-                break;
-            }
-            continue;
-        }
-
-        // create Page and PageLabel
-        Page page;
-        page.setFileName(fileInfo.fileName());
-        page.setImage(QImage::fromData(file.readAll()));
-        QPixmap pixmap = QPixmap::fromImage(*page.image());
-
-        PageLabel *label = new PageLabel();
-        double aspect = (double)pixmap.width() / pixmap.height();
-        double labelWidth = ui->listWidget->width() * 0.8;
-        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
-        ui->listLayout->addWidget(label);
-        page.setPageLabel(label);
-
-        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
-
-        mPageLabels.push_back(label);
-        mPages.push_back(page);
-
-        if(isFirstPicture){
-            // setup initial main view scale
-
-            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double initialScale =  qMin(scaleHorizontal, scaleVertical);
-            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
-            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
-
-            setMainLabel(mPages[0]);
-            isFirstPicture = false;
-        }
-
-        file.close();
-        progressDialog.setValue(i);
-        if(progressDialog.wasCanceled()){
-            break;
-        }
-    }
-    zipFile.close();
-}
-
-void ePages::openPdfFile(QString fileName){
-    // poppler::document *doc = poppler::document::load_from_file(fileName);
-    // if(doc == 0) return;
-
-    // QProgressDialog progressDialog(this);
-    // progressDialog.setRange(0, doc->numPages());
-    // progressDialog.setLabelText(fileName);
-    // progressDialog.setAutoClose(true);
-    // progressDialog.setWindowModality(Qt::WindowModal);
-    // progressDialog.show();
-
-    // QFileInfo fileInfo(fileName);
-
-    // bool isFirstPicture = true;
-    // for(int pageNum = 0; pageNum < doc->numPages(); pageNum++){
-    //     poppler::page *pdfPage = doc->page(pageNum);
-
-    //     // create Page and PageLabel
-    //     Page page;
-    //     page.setFileName(fileInfo.baseName()+QString::number(pageNum));
-    //     QImage image = pdfPage->renderToImage();
-    //     page.setImage(image.copy());
-    //     QPixmap pixmap = QPixmap::fromImage(*page.image());
-
-    //     PageLabel *label = new PageLabel();
-    //     double aspect = (double)pixmap.width() / pixmap.height();
-    //     double labelWidth = ui->listWidget->width() * 0.8;
-    //     label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
-    //     ui->listLayout->addWidget(label);
-    //     page.setPageLabel(label);
-
-    //     connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
-
-    //     mPageLabels.push_back(label);
-    //     mPages.push_back(page);
-
-    //     if(isFirstPicture){
-    //         // setup initial main view scale
-
-    //         double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
-    //         double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
-    //         double initialScale =  qMin(scaleHorizontal, scaleVertical);
-    //         double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
-    //         ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
-
-    //         setMainLabel(mPages[0]);
-    //         isFirstPicture = false;
-    //     }
-
-    //     delete pdfPage;
-    //     progressDialog.setValue(pageNum);
-    //     if(progressDialog.wasCanceled()){
-    //         break;
-    //     }
-    // }
-    // delete doc;
-}
-
-void ePages::openXmlFile(QString xmlFileName){
-    QFile file(xmlFileName);
-    file.open(QIODevice::ReadOnly | QIODevice::Text);
-
-    QDomDocument doc;
-    doc.setContent(&file);
-    QDomElement root = doc.documentElement();
-    QDomNodeList sources = root.elementsByTagName("source");
-    QString fileName = sources.at(0).toElement().text();
-    QDomNodeList pages = root.elementsByTagName("page");
-
-    openFileOrDir(fileName);
-    mSourceName = fileName;
-
-    for(int i = 0; i < pages.size(); i++){
-        QDomElement page = pages.at(i).toElement();
-        QString sourceFileName = page.elementsByTagName("src").at(0).toElement().text();
-        int levelHigh = page.attribute("levelHigh", "255").toInt();
-        int levelLow =  page.attribute("levelLow", "0").toInt();
-        double rotate = page.attribute("rotate", "0.0").toDouble();
-        int cropX = page.attribute("cropX", "0").toInt();
-        int cropY = page.attribute("cropY", "0").toInt();
-        int cropWidth = page.attribute("cropWidth", "0").toInt();
-        int cropHeight= page.attribute("cropHeight", "0").toInt();
-        for(int j = 0; j < mPages.size(); j++){
-            if(sourceFileName == mPages[j].fileName()){
-                mPages[j].setLevelHigh(levelHigh);
-                mPages[j].setLevelLow(levelLow);
-                mPages[j].setRotate(rotate);
-                mPages[j].setCropRect(QRect(cropX, cropY, cropWidth, cropHeight));
-                if(j == 0) setMainLabel(mPages[0]);
-                break;
-            }
-        }
-    }
-
-    file.close();
-}
-
-void ePages::openDir(QString dirName){
-
-    QDir dir(dirName);
-
-    if(!dir.exists()) return;
-
-    const QFileInfoList fileInfoList = dir.entryInfoList(QDir::Files, QDir::Name);
-
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, fileInfoList.size());
-    progressDialog.setLabelText(dirName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
-
-    bool isFirstPicture = true;
-    int progressCount = 0;
-    foreach(QFileInfo fileInfo, fileInfoList){
-
-        QString suffix = fileInfo.suffix().toLower();
-        if(fileInfo.isDir() || fileInfo.isHidden() || !supportedExtensions().contains(suffix)){
-            progressDialog.setValue(progressCount++);
-            if(progressDialog.wasCanceled()){
-                break;
-            }
-            continue;
-        }
-
-        // create Page and PageLabel
-        QImage image(fileInfo.absoluteFilePath());
-        Page page;
-        page.setFileName(fileInfo.fileName());
-        page.setImage(image);
-        QPixmap pixmap = QPixmap::fromImage(*page.image());
-
-        PageLabel *label = new PageLabel();
-        double aspect = (double)pixmap.width() / pixmap.height();
-        double labelWidth = ui->listWidget->width() * 0.8;
-        label->setPixmap(pixmap.scaled(QSize(labelWidth, (int)(labelWidth / aspect)), Qt::KeepAspectRatio));
-        ui->listLayout->addWidget(label);
-        page.setPageLabel(label);
-
-        connect(label, SIGNAL(clicked()), this, SLOT(changeMainLabel()));
-
-        mPageLabels.push_back(label);
-        mPages.push_back(page);
-
-        if(isFirstPicture){
-            // setup initial main view scale
-
-            double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
-            double initialScale =  qMin(scaleHorizontal, scaleVertical);
-            double scaleFactor = initialScale / ui->mainGraphicsView->currentScale();
-            ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
-
-            isFirstPicture = false;
-        }
-
-        setMainLabel(mPages[0]);
-        progressDialog.setValue(progressCount++);
-        if(progressDialog.wasCanceled()){
-            break;
-        }
-    }
-}
-
 
 void ePages::openFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
 
     QString lastOpenDir = settings.value("lastOpenDir", "~").toString();
     QString fileName = QFileDialog::getOpenFileName(this, tr("Open File"), lastOpenDir, tr("Files (*.zip *.cbz *.xml *.pdf)"));
-    if(fileName.isNull()) return;
+    if(fileName.isEmpty()) return;
 
     openFileOrDir(fileName);
 
@@ -375,6 +247,7 @@ void ePages::openFileDialog(){
 }
 
 void ePages::openAnalysisDialog(){
+    if(!mpMainPage) return;
     if(mpAnalysisDialog == 0){
         mpAnalysisDialog = new AnalysisDialog(this);
         connect(mpAnalysisDialog, SIGNAL(changed()), this, SLOT(previewPagePreference()));
@@ -390,9 +263,10 @@ void ePages::openAnalysisDialog(){
         ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
         ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
         mpAnalysisDialog->setMainPage(*mpMainPage);
-        mpAnalysisDialog->open(*mpMainPage->image(), mPages);
+        mpAnalysisDialog->setPages(mPages);
         mpAnalysisDialog->move(lastPos);
         mpAnalysisDialog->show();
+        previewPagePreference();
     } else {
         mpAnalysisDialog->close();
     }
@@ -401,6 +275,7 @@ void ePages::openAnalysisDialog(){
 }
 
 void ePages::openInspectorDialog(){
+    if(!mpMainPage) return;
     if(mpInspectorDialog == 0){
         mpInspectorDialog = new InspectorDialog(this);
         connect(mpInspectorDialog, SIGNAL(closed()), this, SLOT(closeInspectorDialog()));
@@ -424,7 +299,7 @@ void ePages::openExportToDirDialog(){
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
     QString exportDir = QFileDialog::getExistingDirectory(this, "Choose export directory", lastExportDir);
-    if(exportDir.isNull()) return;
+    if(exportDir.isEmpty()) return;
 
     exportPagesAsJpg(exportDir);
     lastExportDir = QFileInfo(exportDir).absolutePath();
@@ -435,148 +310,142 @@ void ePages::openExportToFileDialog(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     QString lastExportDir = settings.value("lastExportDir", "~").toString();
 
-    QString exportFile = QFileDialog::getSaveFileName(this, "Choose export zip/pdf file", lastExportDir, tr("Images (*.zip *.cbz)"));
-    if(exportFile.isNull()) return;
+    const QString pdfFilter = tr("PDF (*.pdf)");
+    QString selected = tr("Archives (*.zip *.cbz)");
+    const QString filters = selected + ";;" + pdfFilter;
+    QString exportFile = QFileDialog::getSaveFileName(this, tr("Export pages"), lastExportDir, filters, &selected);
+    if(exportFile.isEmpty()) return;
 
-    QFileInfo fileInfo(exportFile);
-    QString suffix = fileInfo.suffix().toLower();
-    if(suffix == "zip" || suffix == "cbz"){
-        exportPagesAsZip(exportFile);
+    const QString suffix = QFileInfo(exportFile).suffix().toLower();
+    if(suffix != "zip" && suffix != "cbz" && suffix != "pdf"){
+        exportFile += selected == pdfFilter ? ".pdf" : ".zip";
+        if(QFileInfo::exists(exportFile) && QMessageBox::question(this, tr("Overwrite file?"),
+            tr("Replace %1?").arg(exportFile), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return;
     }
-    else if(suffix == "pdf"){
-        exportPagesAsPdf(exportFile);
-    }
-    else{// default is zip
-        if(QFileInfo(exportFile).suffix() != "zip") exportFile += ".zip";
-        exportPagesAsZip(exportFile);
-    }
+    if(exportFile.endsWith(".pdf", Qt::CaseInsensitive)) exportPagesAsPdf(exportFile);
+    else exportPagesAsZip(exportFile);
 
     lastExportDir = QFileInfo(exportFile).absolutePath();
     settings.setValue("lastExportDir", lastExportDir);
 }
 
+namespace {
+QImage exportImage(const Page &page){
+    const auto image = page.convertedImage();
+    if(!image.hasAlphaChannel()) return image;
+    QImage opaque(image.size(), QImage::Format_RGB32);
+    opaque.fill(Qt::white);
+    QPainter painter(&opaque);
+    painter.drawImage(0, 0, image);
+    return opaque;
+}
+
+// Archives can contain identically named pages from different subdirectories.
+QString uniqueName(const QString &name, QSet<QString> &used){
+    const QFileInfo info(name);
+    QString result = name;
+    for(int n = 2; used.contains(result.toCaseFolded()); ++n)
+        result = info.completeBaseName() + "-" + QString::number(n) + "." + info.suffix();
+    used.insert(result.toCaseFolded());
+    return result;
+}
+}
+
 void ePages::exportPagesAsJpg(QString dirName){
-
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, mPages.size());
-    progressDialog.setLabelText("Export to" + dirName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
-
-    for(int i = 0; i < mPages.size(); i++){
-        QImage image = mPages[i].convertedImage();
-
-        // fill white transparent pixels
-        for(int j = 0; j < image.height(); j++){
-            for(int k = 0; k < image.width(); k++){
-                if(qAlpha(image.pixel(k, j)) < 255){
-                    image.setPixel(k, j, qRgb(255, 255, 255));
-                }
-            }
+    QProgressDialog progress(tr("Export to %1").arg(dirName), tr("Cancel"), 0, mPages.size(), this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    QSet<QString> used;
+    bool overwrite = false;
+    for(int i = 0; i < mPages.size(); ++i){
+        progress.setValue(i);
+        if(progress.wasCanceled()) return;
+        const auto &page = mPages[i];
+        const QString path = QDir(dirName).filePath(uniqueName(page.fileName(), used));
+        if(!overwrite && QFileInfo::exists(path)){
+            if(QMessageBox::question(this, tr("Overwrite files?"),
+                tr("Replace existing images with matching names in %1?").arg(dirName),
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+            overwrite = true;
         }
-
-        QFileInfo fileInfo(mPages[i].fileName());
-        QString outputFileName = dirName + "/" + fileInfo.fileName();
-        image.save(outputFileName, 0, -1);
-        progressDialog.setValue(i);
-        if(progressDialog.wasCanceled()){
-            break;
+        QSaveFile file(path);
+        const auto format = QFileInfo(path).suffix().toLatin1();
+        if(!file.open(QIODevice::WriteOnly) || !exportImage(page).save(&file, format.constData()) || !file.commit()){
+            QMessageBox::warning(this, tr("Export failed"), path);
+            return;
         }
     }
 }
 
 void ePages::exportPagesAsZip(QString fileName){
-
-    QuaZip zipfile(fileName);
-    zipfile.setFileNameCodec("UTF-8");
-    zipfile.open(QuaZip::mdCreate);
-    QuaZipFile file(&zipfile);
-    QFileInfo fileInfo(fileName);
-
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, mPages.size());
-    progressDialog.setLabelText("Export to" + fileName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
-
-    for(int i = 0; i < mPages.size(); i++){
-        file.open(QIODevice::WriteOnly, QuaZipNewInfo(fileInfo.baseName() + "/" + mPages[i].fileName()));
-
-        QImage image = mPages[i].convertedImage();
-
-        // fill white transparent pixels
-        for(int j = 0; j < image.height(); j++){
-            for(int k = 0; k < image.width(); k++){
-                if(qAlpha(image.pixel(k, j)) < 255){
-                    image.setPixel(k, j, qRgb(255, 255, 255));
-                }
-            }
-        }
-
-        QByteArray array;
-        QBuffer buffer(&array);
-        image.save(&buffer, "JPEG");
-
-        file.write(array);
-        file.close();
-
-        progressDialog.setValue(i);
-        if(progressDialog.wasCanceled()){
-            break;
-        }
+    QSaveFile output(fileName);
+    QuaZip zip(&output);
+    zip.setAutoClose(false);
+    zip.setFileNameCodec("UTF-8");
+    if(!zip.open(QuaZip::mdCreate)){
+        QMessageBox::warning(this, tr("Export failed"), fileName);
+        return;
     }
 
-    zipfile.close();
+    QProgressDialog progress(tr("Export to %1").arg(fileName), tr("Cancel"), 0, mPages.size(), this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    QSet<QString> used;
+    const auto base = QFileInfo(fileName).completeBaseName();
+    const QString prefix = base.isEmpty() || base == "." || base == ".." ? "pages/" : base + "/";
+    bool ok = true;
+    for(int i = 0; i < mPages.size(); ++i){
+        progress.setValue(i);
+        if(progress.wasCanceled()) break;
+        const auto &page = mPages[i];
+        const QString name = uniqueName(page.fileName(), used);
+        QuaZipFile entry(&zip);
+        if(!entry.open(QIODevice::WriteOnly, QuaZipNewInfo(prefix + name))){
+            ok = false;
+            break;
+        }
+        ok = exportImage(page).save(&entry, QFileInfo(name).suffix().toLatin1().constData());
+        entry.close();
+        if(entry.getZipError() != ZIP_OK) ok = false;
+        if(!ok) break;
+    }
+    zip.close();
+    if(progress.wasCanceled()) return;
+    if(!ok || zip.getZipError() != ZIP_OK || !output.commit())
+        QMessageBox::warning(this, tr("Export failed"), fileName);
 }
 
 void ePages::exportPagesAsPdf(QString fileName){
-    (void)fileName;
-/*     QPrinter printer(QPrinter::HighResolution);
-    printer.setOutputFormat(QPrinter::PdfFormat);
-    printer.setPageMargins(0, 0, 0, 0, QPrinter::Point);
-    printer.setOutputFileName(fileName);
-    printer.setResolution(72);
-    QPainter painter;
-
-    QProgressDialog progressDialog(this);
-    progressDialog.setRange(0, mPages.size());
-    progressDialog.setLabelText("Export to" + fileName);
-    progressDialog.setAutoClose(true);
-    progressDialog.setWindowModality(Qt::WindowModal);
-    progressDialog.show();
-
-    for(int i = 0; i < mPages.size(); i++){
-        QImage image = mPages[i].convertedImage();
-
-        // fill white transparent pixels
-        for(int j = 0; j < image.height(); j++){
-            for(int k = 0; k < image.width(); k++){
-                if(qAlpha(image.pixel(k, j)) < 255){
-                    image.setPixel(k, j, qRgb(255, 255, 255));
-                }
-            }
+    QSaveFile output(fileName);
+    if(!output.open(QIODevice::WriteOnly)){
+        QMessageBox::warning(this, tr("Export failed"), output.errorString());
+        return;
+    }
+    QProgressDialog progress(tr("Export to %1").arg(fileName), tr("Cancel"), 0, mPages.size(), this);
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(0);
+    bool ok = false;
+    {
+        QPdfWriter pdf(&output);
+        pdf.setResolution(72);
+        QPainter painter;
+        for(int i = 0; i < mPages.size(); ++i){
+            progress.setValue(i);
+            if(progress.wasCanceled()) return;
+            const auto image = exportImage(mPages[i]);
+            ok = !image.isNull() && pdf.setPageSize(QPageSize(image.size(), QString(), QPageSize::ExactMatch))
+                && pdf.setPageMargins(QMarginsF()) && (i == 0 ? painter.begin(&pdf) : pdf.newPage());
+            if(!ok) break;
+            painter.drawImage(0, 0, image);
         }
-
-        printer.setPaperSize(image.size(), QPrinter::Point);
-        if(i == 0){
-            painter.begin(&printer);
-        }
-        else{
-            printer.newPage();
-        }
-        painter.drawImage(0, 0, image);
-
-        progressDialog.setValue(i);
-        if(progressDialog.wasCanceled()){
-            break;
-        }
-    } */
+        if(painter.isActive()) ok = painter.end() && ok;
+    }
+    if(!ok || !output.commit()) QMessageBox::warning(this, tr("Export failed"), fileName);
 }
 
 void ePages::save(){
-    saveXmlFile(mXmlFileName);
+    if(!saveXmlFile(mXmlFileName)) return;
     updateActions();
     updateWinodowTitle();
 }
@@ -586,9 +455,9 @@ void ePages::saveAs(){
 
     QString lastSaveDir = settings.value("lastSaveDir", "~").toString();
     QString xmlFileName = QFileDialog::getSaveFileName(this, tr("Save file"), lastSaveDir, tr("XML (*.xml)"));
-    if(xmlFileName.isNull()) return;
+    if(xmlFileName.isEmpty()) return;
 
-    saveXmlFile(xmlFileName);
+    if(!saveXmlFile(xmlFileName)) return;
     mXmlFileName = xmlFileName;
 
     updateActions();
@@ -598,9 +467,12 @@ void ePages::saveAs(){
     settings.setValue("lastSaveDir", fileInfo.absolutePath());
 }
 
-void ePages::saveXmlFile(QString fileName){
-    QFile file(fileName);
-    file.open(QIODevice::WriteOnly | QIODevice::Text);
+bool ePages::saveXmlFile(QString fileName){
+    QSaveFile file(fileName);
+    if(!file.open(QIODevice::WriteOnly | QIODevice::Text)){
+        QMessageBox::warning(this, tr("Save failed"), file.errorString());
+        return false;
+    }
 
     QXmlStreamWriter writer(&file);
     writer.setAutoFormatting(true);
@@ -624,19 +496,26 @@ void ePages::saveXmlFile(QString fileName){
     writer.writeEndElement();//ePages
     writer.writeEndDocument();
 
-    file.close();
+    if(writer.hasError() || !file.commit()){
+        QMessageBox::warning(this, tr("Save failed"), file.errorString());
+        return false;
+    }
+    return true;
 }
 
 void ePages::dragEnterEvent(QDragEnterEvent *event){
-    event->accept();
+    const auto urls = event->mimeData()->urls();
+    if(!urls.isEmpty() && urls.first().isLocalFile()) event->acceptProposedAction();
+    else event->ignore();
 }
 
 void ePages::dropEvent(QDropEvent *event){
-    QUrl url = event->mimeData()->urls()[0];
-    QString fileOrDirName = url.toLocalFile();
-
-    openFileOrDir(fileOrDirName);
-
+    const auto urls = event->mimeData()->urls();
+    if(urls.isEmpty() || !urls.first().isLocalFile()){
+        event->ignore();
+        return;
+    }
+    openFileOrDir(urls.first().toLocalFile());
     event->acceptProposedAction();
 }
 
@@ -656,19 +535,12 @@ void ePages::changeMainLabel(){
 }
 
 void ePages::setMainLabel(Page &page){
-    QImage image;
-    if(mpAnalysisDialog == 0){
-        image = *page.image();
-    }
-    else {
-        int high = mpAnalysisDialog->levelHigh();
-        int low = mpAnalysisDialog->levelLow();
-        double rot = mpAnalysisDialog->rotate();
-
-        image = Page::convertImage(page.image(), high, low, rot, QRect());
-    }
-    QPixmap pixmap = QPixmap::fromImage(image);
-    ui->mainGraphicsView->setPixmap(pixmap);
+    const bool editing = ui->actionAnalysis->isChecked();
+    const QImage image = editing
+        ? Page::convertImage(page.image(), page.levelHigh(), page.levelLow(), page.rotate(), QRect())
+        : page.convertedImage();
+    ui->mainGraphicsView->setPixmap(QPixmap::fromImage(image));
+    ui->mainGraphicsView->setCropRectEnabled(editing && !page.cropRect().isEmpty());
     Page *previousMainPage = mpMainPage;
     mpMainPage =  &page;
 
@@ -680,8 +552,7 @@ void ePages::setMainLabel(Page &page){
     mpMainPage->pageLabel()->setLineWidth(3);
     ui->listScrollArea->ensureWidgetVisible(mpMainPage->pageLabel());
 
-    if(ui->actionAnalysis->isChecked()){
-        ui->mainGraphicsView->setCropRectEnabled(!mpMainPage->cropRect().isEmpty());
+    if(editing){
         ui->mainGraphicsView->setCropRect(mpMainPage->cropRect());
         mpAnalysisDialog->setMainPage(*mpMainPage);
     }
@@ -692,7 +563,7 @@ void ePages::setMainLabel(Page &page){
 }
 
 void ePages::previewPagePreference(){
-    if(mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) return;
+    if(!mpMainPage || mpAnalysisDialog == 0 || !mpAnalysisDialog->isVisible()) return;
 
     int high = mpAnalysisDialog->levelHigh();
     int low = mpAnalysisDialog->levelLow();
@@ -712,64 +583,30 @@ void ePages::acceptPagePreference(){
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
     ui->actionAnalysis->setChecked(false);
+    if(mpMainPage) setMainLabel(*mpMainPage);
 }
 
 void ePages::applyPagePreference(){
-    mpMainPage->setLevelHigh(mpAnalysisDialog->levelHigh());
-    mpMainPage->setLevelLow(mpAnalysisDialog->levelLow());
-    mpMainPage->setRotate(mpAnalysisDialog->rotate());
-    mpMainPage->setCropRect(mpAnalysisDialog->cropRect());
-
+    auto apply = [this](Page &page){
+        page.setLevelHigh(mpAnalysisDialog->levelHigh());
+        page.setLevelLow(mpAnalysisDialog->levelLow());
+        page.setRotate(mpAnalysisDialog->rotate());
+        page.setCropRect(mpAnalysisDialog->cropRect());
+    };
+    apply(*mpMainPage);
     if(mpAnalysisDialog->applyToOtherFiles()){
-        QList<Page>::Iterator it;
-        QList<Page>::Iterator from, to;
-        enum EvenOdd evenOdd = mpAnalysisDialog->filterPage();
-
-        for(it = mPages.begin(); it != mPages.end(); it++){
-            if(mpAnalysisDialog->fromFileName() == it->fileName()){
-                from = it;
-            }
-            if(mpAnalysisDialog->toFileName() == it->fileName()){
-                to = it;
-            }
-        }
-        if(from <= to){
-            switch(evenOdd){
-            case All:
-            default:
-                for(it = from; it <= to; it++){
-                    it->setLevelHigh(mpAnalysisDialog->levelHigh());
-                    it->setLevelLow(mpAnalysisDialog->levelLow());
-                    it->setRotate(mpAnalysisDialog->rotate());
-                    it->setCropRect(mpAnalysisDialog->cropRect());
-                }
-                break;
-            case Even:
-                for(it = from; it <= to; it++){
-                    int pageNum = it - mPages.begin() + 1;// pageNum is 1 origin
-                    if(pageNum % 2 == 0){
-                        it->setLevelHigh(mpAnalysisDialog->levelHigh());
-                        it->setLevelLow(mpAnalysisDialog->levelLow());
-                        it->setRotate(mpAnalysisDialog->rotate());
-                        it->setCropRect(mpAnalysisDialog->cropRect());
-                    }
-                }
-                break;
-            case Odd:
-                for(it = from; it <= to; it++){
-                    int pageNum = it - mPages.begin() + 1;// pageNum is 1 origin
-                    if(pageNum % 2 == 1){
-                        it->setLevelHigh(mpAnalysisDialog->levelHigh());
-                        it->setLevelLow(mpAnalysisDialog->levelLow());
-                        it->setRotate(mpAnalysisDialog->rotate());
-                        it->setCropRect(mpAnalysisDialog->cropRect());
-                    }
-                }
-                break;
+        const int first = mpAnalysisDialog->fromIndex();
+        const int last = mpAnalysisDialog->toIndex();
+        const auto filter = mpAnalysisDialog->filterPage();
+        if(first >= 0 && last < mPages.size()){
+            for(int i = first; i <= last; ++i){
+                const bool even = (i + 1) % 2 == 0;
+                if(filter == All || even == (filter == Even)) apply(mPages[i]);
             }
         }
     }
 
+    if(ui->actionInspector->isChecked()) mpInspectorDialog->setMainPage(*mpMainPage);
     if(!mXmlFileName.isEmpty()){
         setWindowTitle("ePages [" + mXmlFileName + "*]");
     }
@@ -777,17 +614,10 @@ void ePages::applyPagePreference(){
 
 
 void ePages::rejectPagePreference(){
-    int high = mpAnalysisDialog->levelHigh();
-    int low = mpAnalysisDialog->levelLow();
-    double rot = mpAnalysisDialog->rotate();
-
-    QImage image = Page::convertImage(mpMainPage->image(), high, low, rot, QRect());
-    QPixmap pixmap = QPixmap::fromImage(image);
-    ui->mainGraphicsView->setPixmap(pixmap);
-
     QSettings settings(QSettings::NativeFormat, QSettings::UserScope, "net.eshima", "ePages");
     settings.setValue("analysisDialogLastPosition", mpAnalysisDialog->pos());
     ui->actionAnalysis->setChecked(false);
+    if(mpMainPage) setMainLabel(*mpMainPage);
 }
 
 void ePages::closeInspectorDialog(){
@@ -802,10 +632,12 @@ void ePages::oneByOnePixelView(){
 }
 
 void ePages::fitToWindow(){
-    QPixmap pixmap = QPixmap::fromImage(*mpMainPage->image());
+    if(!mpMainPage) return;
+    const QSize imageSize = ui->mainGraphicsView->imageSize();
+    if(imageSize.isEmpty()) return;
 
-    double scaleHorizontal = (double)ui->mainGraphicsView->width() / pixmap.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
-    double scaleVertical   = (double)ui->mainGraphicsView->height() / pixmap.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    double scaleHorizontal = (double)ui->mainGraphicsView->width() / imageSize.width() * FIT_TO_WINDOW_MARGIN_FACTOR;
+    double scaleVertical   = (double)ui->mainGraphicsView->height() / imageSize.height() * FIT_TO_WINDOW_MARGIN_FACTOR;
     double scaleToFit =  qMin(scaleHorizontal, scaleVertical);
     double scaleFactor = scaleToFit / ui->mainGraphicsView->currentScale();
     ui->mainGraphicsView->scale(scaleFactor, scaleFactor);
@@ -843,6 +675,12 @@ void ePages::keyPressEvent(QKeyEvent *event){
 }
 
 void ePages::updateActions(){
+    const bool loaded = mpMainPage != nullptr;
+    ui->actionSaveAs->setEnabled(loaded);
+    ui->actionExportToFile->setEnabled(loaded);
+    ui->actionExportToDir->setEnabled(loaded);
+    ui->actionFitToWindow->setEnabled(loaded);
+    ui->actionOneByOnePixelView->setEnabled(loaded);
     ui->actionSave->setEnabled(!mXmlFileName.isEmpty());
     ui->actionAnalysis->setEnabled(mPages.size() > 0);
     ui->actionInspector->setEnabled(mPages.size() > 0);

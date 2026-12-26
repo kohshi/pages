@@ -27,7 +27,7 @@ public:
     explicit AnalysisDialog(QWidget *parent = 0);
     ~AnalysisDialog();
 
-    void open(const QImage &image, const QList<Page> &pages);
+    void setPages(const QList<Page> &pages);
     int levelLow()const;
     int levelHigh()const;
     double rotate()const;
@@ -35,8 +35,8 @@ public:
     QRect cropRect()const;
     enum EvenOdd filterPage()const;
     bool    applyToOtherFiles()const;
-    QString fromFileName()const;
-    QString toFileName()const;
+    int fromIndex()const;
+    int toIndex()const;
 
     void setMainPage(const Page &page);
     void setCropRect(QRect cropRect);
@@ -94,6 +94,7 @@ inline void AnalysisDialog::setLevelLow(int value){
     ui.spinBoxLow->setValue(value);
 }
 inline void AnalysisDialog::setRotate(double rotate){
+    ui.rotate->setChecked(rotate != 0.0);
     ui.rotateSpinBox->setValue(rotate);
 }
 inline bool AnalysisDialog::isCropRectEnabled()const{
