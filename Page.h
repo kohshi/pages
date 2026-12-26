@@ -46,7 +46,7 @@ private:
     QString mFileName;
 
     QImage       mImage;
-    PageLabel   *mpPageLabel;
+    PageLabel   *mpPageLabel = nullptr;
 };
 
 inline void Page::setLevelHigh(int levelHigh){

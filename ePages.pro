@@ -34,7 +34,7 @@ FORMS    += ePages.ui \
     AnalysisDialog.ui \
     InspectorDialog.ui
 
-macx: LIBS += -L/opt/homebrew/Cellar/quazip/1.5/lib/ -L/opt/homebrew/Cellar/poppler/25.12.0/lib/ -lquazip1-qt6 -lpoppler
+macx: LIBS += -L/opt/homebrew/Cellar/quazip/1.5/lib/ -L/opt/homebrew/Cellar/poppler/25.12.0/lib/ -lquazip1-qt6 -lpoppler-cpp
 macx: ICON = ePages.icns
 
 # Declare __yield before Qt's qyieldcpu.h uses it with Apple Clang 21.

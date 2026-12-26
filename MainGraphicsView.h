@@ -16,6 +16,7 @@ public:
     void setCropRectEnabled(bool enabled);
     void setCropRect(QRectF cropRect);
 
+    QSize imageSize() const;
     double currentScale()const;
     QRectF cropRect()const;
 
@@ -57,7 +58,7 @@ private:
     QGraphicsRectItem *mpCropRectItem;
     QRectF mCropRect;
     bool mIsCropRectDragged;
-    bool mIsCropRectEnabled;
+    bool mIsCropRectEnabled = false;
 };
 
 inline QPointF MainGraphicsView::GetCenter()const{

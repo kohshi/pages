@@ -42,7 +42,11 @@ PageLabel *Page::pageLabel(){
 
 QImage Page::convertImage(const QImage *srcImage, int high, int low, double rotate, QRect cropRect){
 
-    if(high == 255 && low == 0 && rotate == 0.0 && cropRect.isEmpty()) return *srcImage;
+    if(high == 255 && low == 0){
+        const QImage rotated = rotate == 0.0 ? *srcImage :
+            srcImage->transformed(QTransform().rotate(rotate), Qt::SmoothTransformation);
+        return cropRect.isEmpty() ? rotated : rotated.copy(cropRect);
+    }
 
     QImage image(srcImage->size(), QImage::Format_RGB32);
 
