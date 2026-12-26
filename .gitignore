@@ -1,0 +1,19 @@
+# Qt and qmake build output
+/build/
+/ePages.app/
+/Makefile
+/.qmake.stash
+/*.o
+/moc_*.cpp
+/moc_predefs.h
+/ui_*.h
+/qrc_*.cpp
+
+# Local IDE settings and indexes
+/.qtcreator/
+/.qtc_clangd/
+/*.pro.user*
+/.vscode/
+
+# macOS
+.DS_Store
