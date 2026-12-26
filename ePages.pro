@@ -37,6 +37,9 @@ FORMS    += ePages.ui \
 macx: LIBS += -L/opt/homebrew/Cellar/quazip/1.5/lib/ -L/opt/homebrew/Cellar/poppler/25.12.0/lib/ -lquazip1-qt6 -lpoppler
 macx: ICON = ePages.icns
 
+# Declare __yield before Qt's qyieldcpu.h uses it with Apple Clang 21.
+macx:equals(QT_ARCH, arm64): QMAKE_CXXFLAGS += -include arm_acle.h
+
 INCLUDEPATH += external/qcustomplot/
 INCLUDEPATH += /opt/homebrew/Cellar/quazip/1.5/include
 INCLUDEPATH += /opt/homebrew/Cellar/poppler/25.12.0/include
